@@ -3,14 +3,14 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest local release snapshot
-- Version: **v0.52.15**
-- Archive: `live_dubbing_app_v0_52_14.zip` (68 files; ZIP integrity verified; no cache files)
-- SHA-256: `c75e506e81150dc0447a33630a7f3e1ef0c6e27d4069bf9614e9410550c724c9`
-- Tests: **178 passed, 2 skipped, 29 subtests passed**
+- Version: **v0.52.16**
+- Archive: `live_dubbing_app_v0_52_16.zip` (68 files; ZIP integrity verified; no cache files)
+- SHA-256: `2713ca5bfd1fb0dbcd45468f3326a110f9acf0dd797bce4e6b664c4d22daf546`
+- Tests: **181 passed, 2 skipped, 29 subtests passed**
 - `compileall`: passed
 
 ## Current change
-The PCM WAV mixer now validates that decoded sample data length matches declared frame/channel/sample-width dimensions and normalizes malformed/truncated WAV data to `MixError`. Added regression tests.
+Playback result telemetry now reports original monotonic target and end-to-end target lateness separately from actual launch slip. This avoids reporting stale retained dialogue as on-time merely because it is launched ASAP. Regression test added.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
