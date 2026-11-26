@@ -1,3 +1,8 @@
+## v0.52.16
+- Playback result telemetry reports target monotonic time and source-target lateness separately from actual launch slip; prior `late_by` semantics remain unchanged.
+- Regression coverage confirms retained stale speech exposes significant target lateness while ASAP launch slip remains small.
+- Tests: 181 passed, 2 skipped, 29 subtests; compileall passed. ZIP verified, 68 files, no cache.
+
 ## v0.52.15
 - Arrival-skew monitor ignores duplicate and out-of-order monotonic timestamps per stream; reset clears guards.
 - Regression tests cover ordering rejection and reset behavior. 180 passed, 2 skipped, 29 subtests; compileall passed.
