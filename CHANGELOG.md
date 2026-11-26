@@ -1,3 +1,8 @@
+## v0.52.15
+- Arrival-skew monitor ignores duplicate and out-of-order monotonic timestamps per stream; reset clears guards.
+- Regression tests cover ordering rejection and reset behavior. 180 passed, 2 skipped, 29 subtests; compileall passed.
+- Qt/Windows and live media runtime are not locally verified.
+
 # Changelog
 
 ## v0.52.14
