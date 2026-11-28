@@ -5,7 +5,7 @@ Windows desktop application for internet TV playback and intelligent Persian liv
 ## Latest source release snapshot
 - Version: **v0.53.0**
 - Archive: `live_dubbing_app_v0_53_0.zip` (75 files; ZIP integrity verified; no cache files)
-- SHA-256: `59089cad6212beea1c0cf0351f81d8fd4d7b65e881a3614c7ddc6d8a982223c7`
+- SHA-256: `97bba88c129f6b1c02cde1cc974c00023f32745cc95cc203ac53d5fed17fa655`
 - Tests: **271 passed, 2 skipped, 70 subtests passed**
 - `compileall`: passed
 
