@@ -3,14 +3,15 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.40**
-- Archive: `live_dubbing_app_v0_52_40.zip` (72 files; ZIP integrity verified; no cache files)
-- SHA-256: `4215f8ab45fb26faf69b7f4371b1a85ce1e474ee38e709f7d1267d3ab8213a98`
-- Tests: **225 passed, 2 skipped, 53 subtests passed**
+- Version: **v0.52.41**
+- Archive: `live_dubbing_app_v0_52_41.zip` (72 files; ZIP integrity verified; no cache files)
+- SHA-256: `b18f985bdbd4b6cad2ed600827b992cb6d66535b775ae8ae76daf29b0a1ba441`
+- Tests: **227 passed, 2 skipped, 53 subtests passed**
 - `compileall`: passed
+- Workflow YAML and version alignment: passed
 
 ## Current change
-Live ingest start/stop lifecycle is serialized and refuses restart while previous capture-reader or processing-worker threads remain active after a timed-out stop. Successful stop clears thread references; stop timeout values are validated. Regression tests cover a blocked ASR worker and invalid timeout inputs. FFmpeg capture shutdown escalates terminate to kill after bounded waits, closes both pipes, and joins the stderr-drain worker with a timeout. FFplay lifecycle is also serialized. Windows CI is configured to build the portable app, run the frozen smoke test, compile the Inno Setup installer, install into a temporary directory, smoke-test the installed executable, uninstall silently, and publish both artifacts only after all steps pass.
+Initial FFmpeg capture startup failures now use the configured bounded reconnect policy instead of terminating immediately. Successful recovery clears the startup error and reports retry count; exhaustion reports a final failure. Regression tests cover initial startup recovery and retry exhaustion. Live ingest start/stop is serialized and refuses restart while prior capture-reader or processing-worker threads remain active after timed-out shutdown. FFmpeg capture shutdown escalates terminate to kill after bounded waits, closes pipes, and joins its stderr reader. FFplay lifecycle operations are serialized. Windows CI is configured to build the portable app, run the frozen smoke test, compile the Inno Setup installer, install into a temporary directory, smoke-test the installed executable, uninstall silently, and publish both artifacts only after all steps pass.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
