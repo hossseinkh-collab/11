@@ -3,18 +3,18 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.52**
-- Archive: `live_dubbing_app_v0_52_52.zip` (73 files; ZIP integrity verified; no cache files)
-- SHA-256: `a74dc6b3820fd67f12a7f5061207ff25761fadd73f85c3c0a4582efa10efab5b`
-- Tests: **255 passed, 2 skipped, 64 subtests passed**
+- Version: **v0.52.53**
+- Archive: `live_dubbing_app_v0_52_53.zip` (86 files; ZIP integrity verified; no cache files)
+- SHA-256: `817ca1628d41758de352cc6608d075d844209b6c4bb307136985dbb1f4293c30`
+- Tests: **261 passed, 2 skipped, 64 subtests passed**
 - `compileall`: passed
 
 ## Current change
-Added a backend-neutral stateful PCM block mixer: aligned 16-bit mono/stereo PCM, speech-driven ducking with envelope continuity across blocks, linked stereo limiter, reset and validation. It is not connected to the live player yet.
+Added a dependency-free WAV-to-mixer PCM16 adapter for Piper output: validates uncompressed PCM16 mono/stereo WAV, maps channels (mono duplication or stereo average), and converts sample rates via basic linear interpolation. It returns raw PCM bytes. This is not yet wired into live playback; interpolation is not a high-quality anti-aliasing resampler.
 
-Previous change: the translation/TTS queue supports an opt-in capture-age cutoff: ASR segments submitted recently but representing audio captured too long ago are proactively purged from the waiting queue. This complements queue-submission-age freshness; counters and diagnostics distinguish capture-age from queue-age drops. Active provider work is not forcibly interrupted by this queue policy. Regression tests cover stale capture purge and invalid cutoff values.
+Previous change: a backend-neutral stateful PCM block mixer for aligned 16-bit mono/stereo PCM with speech-driven ducking, attack/release envelope continuity across blocks, linked stereo limiting, reset and validation. It is not connected to the live player yet.
 
-Prior improvements: smart late-speech cutoff at the playback sink, frozen video-clock calibration snapshots, capture chunk-start mapping, per-chunk immutable ASR timing, reconnect callback generation isolation, audio silence/starvation diagnostics, capture termination classification, bounded reconnect retry and safe FFmpeg/FFplay lifecycle.
+Prior improvements: capture-age freshness policy, smart late-speech cutoff, frozen video-clock calibration snapshots, capture chunk-start mapping, immutable ASR timing snapshots, reconnect callback generation isolation, audio silence/starvation diagnostics, capture termination classification, bounded reconnect retry and safe FFmpeg/FFplay lifecycle.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
