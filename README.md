@@ -3,17 +3,17 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.55**
-- Archive: `live_dubbing_app_v0_52_55.zip` (79 files; ZIP integrity verified; no cache files)
-- SHA-256: `2e9dc7f847a958e4a62dd8f42016d1a3a94528a3aab394c84790fccdefc21ede`
-- Tests: **263 passed, 2 skipped, 64 subtests passed**
+- Version: **v0.52.56**
+- Archive: `live_dubbing_app_v0_52_56.zip` (75 files; ZIP integrity verified; no cache files)
+- SHA-256: `2f9fb97b2fe63d6fb3ff2e84123e4608b5724e62c335f202f58c367dbed931bb`
+- Tests: **265 passed, 2 skipped, 70 subtests passed**
 - `compileall`: passed
 
 ## Current change
-Fixed WAV-to-PCM16 conversion so stereo input retains separate left/right channels when stereo output is requested, including when sample-rate conversion is active. Added two regression tests. This adapter is not yet connected to the live playback path and uses basic linear interpolation.
+Mixer settings validation now rejects booleans and non-numeric values with a stable `MixError` rather than leaking `TypeError`/conversion errors. Regression tests cover offline and real-time mixer initialization. Previous: WAV-to-PCM16 conversion preserves stereo channel separation when stereo output is requested, including resampling.
 
-## Repository status
-This GitHub repository is a release metadata mirror, not yet the full application source tree. The verified source ZIP is archived in the user's ChatGPT Library. GitHub Actions workflows in the ZIP are not running in this repository until source files and workflows are committed here.
+## GitHub source-transfer status
+This repository currently mirrors release metadata only. The full 75-file source snapshot has been uploaded to the ChatGPT Library as `live_dubbing_app_v0_52_56.zip`; it is **not yet committed to this GitHub repository**, and the packaged Actions workflows are not running here. I have not reported a GitHub CI run.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
