@@ -1,3 +1,9 @@
+## v0.52.17
+- Added a frozen-app `--smoke-test` mode that constructs the main window, shows it, validates essential telemetry/channel/stream widgets and startup controls, then confirms clean close.
+- Windows build workflow now executes the produced `LiveDubbing.exe --smoke-test` and fails before artifact upload if the GUI smoke process returns non-zero.
+- Reused the same smoke entry point in the conditional PySide6 unit test. This validates packaged GUI startup/close on the Windows runner but does not test stream decoding or live dubbing.
+- Tests: 181 passed, 3 skipped, 29 subtests; compileall passed. PySide6 unavailable locally.
+
 ## v0.52.16
 - Playback result telemetry reports target monotonic time and source-target lateness separately from actual launch slip; prior `late_by` semantics remain unchanged.
 - Regression coverage confirms retained stale speech exposes significant target lateness while ASAP launch slip remains small.
