@@ -3,17 +3,17 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.53.0**
-- Archive: `live_dubbing_app_v0_53_0.zip` (75 files; ZIP integrity verified; no cache files)
-- SHA-256: `97bba88c129f6b1c02cde1cc974c00023f32745cc95cc203ac53d5fed17fa655`
-- Tests: **271 passed, 2 skipped, 70 subtests passed**
+- Version: **v0.54.0**
+- Archive: `live_dubbing_app_v0_54_0.zip` (75 files; ZIP integrity verified; no cache files)
+- SHA-256: `baa3bdf7d9c60ee96282e0042648a8304ada81113f22050134366137c796da79`
+- Tests: **275 passed, 2 skipped, 70 subtests passed**
 - `compileall`: passed
 
 ## Current milestone
-Introduced `TimedPCMBuffer`, a source-PTS-based mono PCM chunk aligner for rendering exactly-sized blocks with silence gaps, retained cross-block chunks, overlap summing and int16 saturation. This is a scheduling primitive only; it is not yet wired into live playback.
+Added `RealtimeTimedAudioMixer`, combining source-PTS dub scheduling with the stateful realtime ducking/limiter mixer. It aligns dubbed PCM with each original audio block, supports mono dub centered into stereo, and clears pending speech on large source timestamp discontinuities. This adapter is device-independent and is **not yet connected to Qt/FFmpeg output**.
 
 ## GitHub source-transfer status
-This repository currently mirrors release metadata only. The full 75-file v0.53.0 snapshot is archived in the ChatGPT Library as `live_dubbing_app_v0_53_0.zip`; it is **not yet committed to this GitHub repository**, and packaged Actions workflows are not active here. No GitHub CI run is claimed.
+This repository currently mirrors release metadata only. The full 75-file v0.54.0 snapshot is archived in the ChatGPT Library as `live_dubbing_app_v0_54_0.zip`; it is **not yet committed to this GitHub repository**, and packaged Actions workflows are not active here. No GitHub CI run is claimed.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
