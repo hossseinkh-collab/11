@@ -3,20 +3,20 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest local release snapshot
-- Version: **v0.52.17**
-- Archive: `live_dubbing_app_v0_52_17.zip` (68 files; ZIP integrity verified; no cache files)
-- SHA-256: `dfa2b9f17c7a9cbc7244b427cb592072e36fcd507611ac267ba4921a03dcae59`
-- Tests: **181 passed, 3 skipped, 29 subtests passed**
+- Version: **v0.52.18**
+- Archive: `live_dubbing_app_v0_52_18.zip` (69 files; ZIP integrity verified; no cache files)
+- SHA-256: `bc32c9383f515ce535b2b8576b9493347c0e911bf2aba6e7eba31020db6bff44`
+- Tests: **182 passed, 3 skipped, 29 subtests passed**
 - `compileall`: passed
 
 ## Current change
-The frozen Windows executable now supports `--smoke-test`; CI launches the packaged GUI, verifies essential widgets and initial control state, and confirms clean shutdown before publishing the artifact.
+Windows CI now compiles the Inno Setup installer, installs it into a temporary directory, runs the installed executable GUI smoke test, and silently uninstalls it before artifact publication.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
 
 ## Validation limits
-PySide6 was not installed locally, so GUI smoke tests skipped here. Windows build and frozen-app smoke have not yet run in this turn. Real Whisper/Piper/Gemini provider execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
+PySide6 is unavailable locally, so GUI runtime smoke tests skipped here. The Windows build, installer compile/install/uninstall, and frozen GUI smoke checks are configured in CI but have not run/been verified in this turn. Real Whisper/Piper/Gemini provider execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
 
 ## Repository transfer status
 The repository currently contains release metadata and bootstrap documentation, not the complete source tree. The source ZIP is available as a verified release snapshot.
