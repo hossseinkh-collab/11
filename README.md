@@ -3,15 +3,15 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.44**
-- Archive: `live_dubbing_app_v0_52_44.zip` (84 files; ZIP integrity verified; no cache files)
-- SHA-256: `dc9951ca12cb16f466ca691f55cc9d410fdad3aae65cb99d03bd4c478621c86d`
-- Tests: **236 passed, 2 skipped, 57 subtests passed**
+- Version: **v0.52.45**
+- Archive: `live_dubbing_app_v0_52_45.zip` (73 files; ZIP integrity verified; no cache files)
+- SHA-256: `2683c4dfb36303c9ea80fb16a776c0fece6e2a8865af9d608cd369652748b09d`
+- Tests: **238 passed, 2 skipped, 57 subtests passed**
 - `compileall`: passed
 - Workflow YAML and version alignment: passed
 
 ## Current change
-Live ingest now monitors PCM RMS and chunk arrival, reports transition-only sustained-silence and audio-starvation diagnostics, and clears silence warnings on recovery; silence alone does not trigger reconnect. Ingest exposes a machine-readable capture termination classification (`user_stop`, `eof_clean`, `eof_unknown`, `process_error`) alongside the human-readable diagnostics. This helps distinguish deliberate stop from a clean stream end, unknown EOF, or FFmpeg failure. Regression coverage verifies the classifications. Initial FFmpeg capture startup failures use bounded reconnect retries. Live ingest start/stop is serialized and refuses restart while prior reader/worker threads remain active after a timed-out shutdown. FFmpeg capture shutdown escalates terminate to kill, closes pipes, and joins its stderr reader. FFplay lifecycle operations are serialized. Windows CI is configured to build the portable app, run the frozen smoke test, compile the Inno Setup installer, install into a temporary directory, smoke-test the installed executable, uninstall silently, and publish both artifacts only after all steps pass.
+Bridge callbacks now carry a capture-session generation; reconnect invalidates the previous generation before reset, and late ASR callbacks are rejected without reaching the pipeline or transcript observer. Live ingest now monitors PCM RMS and chunk arrival, reports transition-only sustained-silence and audio-starvation diagnostics, and clears silence warnings on recovery; silence alone does not trigger reconnect. Ingest exposes a machine-readable capture termination classification (`user_stop`, `eof_clean`, `eof_unknown`, `process_error`) alongside the human-readable diagnostics. This helps distinguish deliberate stop from a clean stream end, unknown EOF, or FFmpeg failure. Regression coverage verifies the classifications. Initial FFmpeg capture startup failures use bounded reconnect retries. Live ingest start/stop is serialized and refuses restart while prior reader/worker threads remain active after a timed-out shutdown. FFmpeg capture shutdown escalates terminate to kill, closes pipes, and joins its stderr reader. FFplay lifecycle operations are serialized. Windows CI is configured to build the portable app, run the frozen smoke test, compile the Inno Setup installer, install into a temporary directory, smoke-test the installed executable, uninstall silently, and publish both artifacts only after all steps pass.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
