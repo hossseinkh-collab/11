@@ -3,22 +3,22 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.46**
-- Archive: `live_dubbing_app_v0_52_46.zip` (73 files; ZIP integrity verified; no cache files)
-- SHA-256: `5194cb020c76eece7270bfc06a272912f2bb74107b063e2103c5bf4f9aa589ba`
-- Tests: **240 passed, 2 skipped, 57 subtests passed**
+- Version: **v0.52.47**
+- Archive: `live_dubbing_app_v0_52_47.zip` (73 files; ZIP integrity verified; no cache files)
+- SHA-256: `c5b62fbd28477e6ad29446c8d69f432de65c85c810fd9755b6adf91c1fb92ac3`
+- Tests: **241 passed, 2 skipped, 57 subtests passed**
 - `compileall`: passed
 
 ## Current change
-Captured PCM chunks carry an immutable timeline calibration snapshot into VAD/ASR processing. Recognition timestamps use the snapshot captured with that chunk; later timeline drift updates or discontinuity re-anchors cannot retroactively shift already-captured segments. Added regression coverage for mapping across a later re-anchor.
+Capture timeline calibration now maps each chunk's first-sample PTS to estimated monotonic chunk-start time by subtracting the chunk duration from read-completion arrival. Raw arrival remains the input for audio-health and arrival-skew diagnostics. Integration coverage confirms the mapping for short chunks and segment timestamp propagation.
 
-Session-bound ASR callbacks are invalidated on reconnect to reject late results from previous streams. Live ingest also reports PCM silence/starvation and machine-readable capture termination reasons. Capture lifecycle, bounded retries, FFmpeg shutdown, and FFplay lifecycle have regression coverage.
+Prior improvements: immutable per-chunk timeline snapshots prevent later re-anchors from shifting older ASR results; session-bound callbacks invalidate old ASR results on reconnect; silence/starvation diagnostic and capture termination reasons; bounded reconnect retry, safe lifecycle and FFmpeg shutdown.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
 
 ## Validation limits
-Two GUI-dependent tests were skipped because PySide6 is unavailable in the local environment. Windows build/installer and GUI smoke checks, real Whisper/Piper/Gemini provider execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
+Two GUI-dependent tests were skipped because PySide6 is unavailable locally. Windows build/installer/GUI smoke checks, real Whisper/Piper/Gemini provider execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
 
 ## Repository transfer status
-The repository contains release metadata and bootstrap documentation, not the complete source tree. The full source snapshot is provided in the verified ZIP artifact.
+This repository contains release metadata/bootstrap documentation, not the full source tree. The full source snapshot is in the verified ZIP.
