@@ -3,16 +3,16 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.48**
-- Archive: `live_dubbing_app_v0_52_48.zip` (73 files; ZIP integrity verified; no cache files)
-- SHA-256: `59edff916b2cd71ed72c60c080b309cec043b716386e8cacc8841578a3dbb147`
-- Tests: **243 passed, 2 skipped, 57 subtests passed**
+- Version: **v0.52.49**
+- Archive: `live_dubbing_app_v0_52_49.zip` (73 files; ZIP integrity verified; no cache files)
+- SHA-256: `cb6d8d63919b872229622e6091edf6a6b96f318ca222cb01ad145af143201bb7`
+- Tests: **245 passed, 2 skipped, 57 subtests passed**
 - `compileall`: passed
 
 ## Current change
-MediaSession now exposes a frozen video-clock calibration snapshot and PTS-to-monotonic mapping can optionally use it. Consumers can retain a stable target for a packet/frame even when later observations update clock drift or re-anchor the live timeline. Regression tests cover frozen mapping and invalid snapshot inputs. This is an API foundation for scheduling against a shared clock, not proof of end-to-end A/V synchronization.
+FFplayAudioSink now supports an opt-in `late_policy="smart"`: moderately late clips are retained and scheduled ASAP, but very stale clips are dropped to prevent playing obsolete dialogue far behind the source. The configurable hard cutoff defaults to 3× `max_lateness` (at least `max_lateness`). Stale-drop clips do not reserve speech queue time or update catch-up feedback. Regression tests cover retain/drop behavior and cutoff validation.
 
-Previous improvements: capture chunk-start timestamp estimation, immutable capture-timeline snapshots for ASR, stale callback invalidation on reconnect, audio silence/starvation diagnostics, capture termination classification, bounded reconnect retries, safe capture/player lifecycle and shutdown.
+Earlier timeline work includes frozen video-clock calibration snapshots, capture chunk-start mapping, per-chunk immutable ASR timing, and reconnect callback generation isolation. This remains a scheduling-policy improvement—not end-to-end A/V synchronization.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
@@ -21,4 +21,4 @@ IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR trans
 Two GUI-dependent tests were skipped because PySide6 is unavailable locally. Windows build/installer/GUI smoke checks, real Whisper/Piper/Gemini provider execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
 
 ## Repository transfer status
-This repository contains release metadata/bootstrap documentation, not the full source tree. The full source snapshot is in the verified ZIP.
+This repository contains release metadata/bootstrap documentation, not the full source tree. The full source snapshot is provided in the verified ZIP.
