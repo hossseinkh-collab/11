@@ -3,16 +3,16 @@
 Windows desktop application for internet TV playback and intelligent Persian live dubbing.
 
 ## Latest source release snapshot
-- Version: **v0.52.47**
-- Archive: `live_dubbing_app_v0_52_47.zip` (73 files; ZIP integrity verified; no cache files)
-- SHA-256: `c5b62fbd28477e6ad29446c8d69f432de65c85c810fd9755b6adf91c1fb92ac3`
-- Tests: **241 passed, 2 skipped, 57 subtests passed**
+- Version: **v0.52.48**
+- Archive: `live_dubbing_app_v0_52_48.zip` (73 files; ZIP integrity verified; no cache files)
+- SHA-256: `59edff916b2cd71ed72c60c080b309cec043b716386e8cacc8841578a3dbb147`
+- Tests: **243 passed, 2 skipped, 57 subtests passed**
 - `compileall`: passed
 
 ## Current change
-Capture timeline calibration now maps each chunk's first-sample PTS to estimated monotonic chunk-start time by subtracting the chunk duration from read-completion arrival. Raw arrival remains the input for audio-health and arrival-skew diagnostics. Integration coverage confirms the mapping for short chunks and segment timestamp propagation.
+MediaSession now exposes a frozen video-clock calibration snapshot and PTS-to-monotonic mapping can optionally use it. Consumers can retain a stable target for a packet/frame even when later observations update clock drift or re-anchor the live timeline. Regression tests cover frozen mapping and invalid snapshot inputs. This is an API foundation for scheduling against a shared clock, not proof of end-to-end A/V synchronization.
 
-Prior improvements: immutable per-chunk timeline snapshots prevent later re-anchors from shifting older ASR results; session-bound callbacks invalidate old ASR results on reconnect; silence/starvation diagnostic and capture termination reasons; bounded reconnect retry, safe lifecycle and FFmpeg shutdown.
+Previous improvements: capture chunk-start timestamp estimation, immutable capture-timeline snapshots for ASR, stale callback invalidation on reconnect, audio silence/starvation diagnostics, capture termination classification, bounded reconnect retries, safe capture/player lifecycle and shutdown.
 
 ## Scope
 IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
