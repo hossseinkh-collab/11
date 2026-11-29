@@ -3,10 +3,10 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.20**
+- Version: **v0.55.21**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `0f25d01618e3dbe29bb3b6dc701d3683af0daf696786861eb57e12d995f5d359`
-- Tests: **328 passed, 2 skipped, 79 subtests**
+- SHA-256: `042d4d83efe41bce4a8f49b51f8b857a9e29a8ecf5c76248d18f2f8dff6fc3c2`
+- Tests: **329 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
