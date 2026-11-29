@@ -3,13 +3,13 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.1**
+- Version: **v0.55.2**
 - Source archive: `live_dubbing_app_v0_55_1.zip` (75 files; ZIP integrity and cache/secret-pattern checks passed)
 - SHA-256: `941e718cc37a41f98bc6f609a8cf3f3136ce92b9e61a14278e8ddcd54f184616`
 - Tests: **287 passed, 2 skipped, 76 subtests passed**
 - `compileall`: passed
 
-## Change in v0.55.1
+## Change in v0.55.2
 Capture inactivity watchdog (15-second default, configurable/disableable) detects stalled PCM delivery, stops capture, and invokes the bounded reconnect flow. Continuous near-silence remains valid audio and does not trigger a reconnect. Capture idle time and a `CAPTURE STALLED` status are exposed in UI telemetry.
 
 ## Current milestone and limits
