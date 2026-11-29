@@ -3,10 +3,10 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.12**
+- Version: **v0.55.13**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `85b39b3c5409277746e6595c74468cef3c62cb24c8e6efced45f826654fb5dc6`
-- Tests: **318 passed, 2 skipped, 79 subtests**
+- SHA-256: `d8d9b285117a85226dc1fe4902b739a4dc428e1a82e98fd37747855fd1f10bac`
+- Tests: **319 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
@@ -20,8 +20,11 @@ Milestone-weighted estimate, not code coverage:
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
 
+## v0.55.13
+Added an opt-in experimental unified PCM audio checkbox in the main window. It is disabled when embedded Qt video is unavailable and locked while a session is active. When selected, it lazily injects the coordinator into MediaSession; the video remains muted while PCM owns audio. GUI/device behavior is unverified.
+
 ## v0.55.12
-MediaSession accepts an optional PCMPlaybackCoordinator and owns its lifecycle for dubbing: attach/start before capture, rollback if startup fails, and stop/detach only after capture shutdown succeeds. Capture channel count is derived from the selected FFprobe audio track. Muted video is retained while PCM owns audio. This integration is opt-in, not enabled in the UI by default, and is not hardware-verified.
+MediaSession accepts an optional PCMPlaybackCoordinator and owns its lifecycle for dubbing: attach/start before capture, rollback if startup fails, and stop/detach only after capture shutdown succeeds. Capture channel count is derived from the selected FFprobe audio track. Muted video is retained while PCM owns audio. This integration is opt-in and not hardware-verified.
 
 ## v0.55.11
 Added an opt-in PCMPlaybackCoordinator assembling timestamped mixer, bounded FIFO, Qt output adapter, capture callback and dub sink, with start rollback, reset and stop/detach lifecycle. Original player audio must be muted when PCM path owns audio.
