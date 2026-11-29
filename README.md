@@ -3,12 +3,12 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.30**
-- Package: `live_dubbing_app_v0_55_30.zip` (80 files; ZIP integrity verified)
-- SHA-256: `98702550b99842bfa60017448a1a23d9f719f5de2131832cc32b77e7a0bf7f94`
-- Tests: **341 passed, 2 skipped, 84 subtests**
+- Version: **v0.55.31**
+- Package: `live_dubbing_app_v0_55_31.zip` (80 files; ZIP integrity verified)
+- SHA-256: `c49a3b8e42448ed010fe86e49b31586b64870d90f22e01aafba45cba412f2535`
+- Tests: **342 passed, 2 skipped, 84 subtests**
 - `compileall`: passed
-- Change: Timestamped dub PCM queue now has a total duration cap (60 seconds default) as well as segment count cap. Oversized clips retain the newest tail with source PTS adjusted; queue pressure discards oldest chunks to bound memory.
+- Change: Timed dub buffer now trims consumed prefixes of partially rendered chunks, so queued-frame count and memory track only pending audio while source PTS remain exact.
 
 ## Progress estimate: 49%
 Milestone-weighted estimate (not code coverage):
@@ -21,8 +21,8 @@ Milestone-weighted estimate (not code coverage):
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
 
-## v0.55.30
-Timed dubbed-PCM queue enforces a 60-second default memory cap (configurable) plus chunk-count cap. Oversized individual chunks are tail-trimmed with PTS adjustment; under pressure oldest segments are discarded. Regression tests cover limits, ordering and timestamp correctness.
+## v0.55.31
+Timed dub buffer trims already-rendered prefixes from partially consumed chunks; remaining audio keeps exact source PTS and queue accounting is reduced accordingly. Regression test verifies split rendering and queued-frame counts.
 
 ## Validation limits
 PySide6 unavailable locally, so 2 GUI tests skip. No verified Windows build/installer, real device playback, live IPTV, or real Whisper/Piper/Gemini test is claimed.
