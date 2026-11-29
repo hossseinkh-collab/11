@@ -3,19 +3,30 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.2**
-- Source archive: `live_dubbing_app_v0_55_1.zip` (75 files; ZIP integrity and cache/secret-pattern checks passed)
-- SHA-256: `941e718cc37a41f98bc6f609a8cf3f3136ce92b9e61a14278e8ddcd54f184616`
-- Tests: **290 passed, 2 skipped, 76 subtests passed**
-- `compileall`: passed
+- Version: **v0.55.5**
+- Archive: [full source ZIP](https://github.com/hossseinkh-collab/11/releases) (release link placeholder; archive remains in ChatGPT Library until binary GitHub upload is implemented)
+- SHA-256: `008cd79f4623ec7e86f974570764a268166a56b9ef520465c21929ddc63aedba`
+- Tests: **292 passed, 2 skipped, 76 subtests passed**
+- `compileall`: passed; ZIP integrity: passed (76 files; no cache artifacts)
 
-## Change in v0.55.2
-Capture inactivity watchdog (15-second default, configurable/disableable) detects stalled PCM delivery, stops capture, and invokes the bounded reconnect flow. Continuous near-silence remains valid audio and does not trigger a reconnect. Capture idle time and a `CAPTURE STALLED` status are exposed in UI telemetry.
+## Progress estimate: 48%
+Milestone-weighted estimate, not code coverage:
+| Area | Complete |
+|---|---:|
+| IPTV catalog & playback foundation | 75% |
+| Dubbing pipeline | 65% |
+| Timeline / mixer / PCM | 40% |
+| Unified Qt audio/video | 10% |
+| Recovery, UI & settings | 50% |
+| Windows packaging & QA | 20% |
 
-## Current milestone and limits
-v0.55.0 introduced the timestamped PCM mixer sink, but it is not yet connected to Qt/FFmpeg output. No real Windows build/installer, GUI runtime, Whisper/Piper/Gemini API, live IPTV, or A/V synchronization is claimed. PySide6 installation was blocked locally by DNS/network; two GUI tests are skipped.
+## v0.55.5
+Added optional Qt `QAudioSink` output bridge using a `QIODevice` adapter to pull PCM16 from the bounded FIFO. It validates FIFO format and output-device format. This bridge is output-only: it does **not** yet integrate original stream capture, timed mixing, or the A/V clock.
 
-## GitHub transfer status
-This repository currently contains release metadata only. The full source archive is preserved in the project Library, but it has not been committed here. No Actions workflows are present in this repository, so no GitHub CI run is claimed. Full source transfer and CI activation remain outstanding.
+## Known validation limits
+PySide6 unavailable in this local environment (DNS/network limitation), so 2 GUI tests skip. No verified Windows build/installer, real audio-device run, live IPTV stream, or real Whisper/Piper/Gemini API test is claimed.
 
-Access lawful streams only; no DRM, authentication, or geoblock bypass.
+## GitHub source status
+Repository contains release metadata, not the full application source. The complete v0.55.5 archive is stored in ChatGPT Library. Binary/source upload to GitHub remains an unresolved step.
+
+Use only lawful streams; no DRM, authentication, or geoblock bypass.
