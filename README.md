@@ -3,12 +3,12 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.24**
-- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_24.zip) (stored in Library; complete source upload to GitHub remains pending)
-- SHA-256: `c6852cfbc6ad0dc36bdd7111f909c6d41adaec1a73c52b33d70e821325d528ea`
-- Tests: **332 passed, 2 skipped, 79 subtests**
+- Version: **v0.55.25**
+- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_25.zip) (stored in Library; complete source upload to GitHub remains pending)
+- SHA-256: `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`
+- Tests: **333 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files)
-- Latest fix: processing-worker failure stops capture, marks `processing_error`, and triggers bounded recovery.
+- Latest fix: reconnect boundaries reset PCM output FIFO/mixer and invalidate stale original/dub audio; callback chaining/restoration is tested.
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -20,6 +20,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.25
+Reconnect now triggers the PCM coordinator session reset: clears buffered original PCM, queued dub and mixer history; capture adapter detects the new bridge session and resets its resampling epoch. Callback chaining and restoration are tested. Validation: 333 passed, 2 skipped, 79 subtests; compileall passed; ZIP integrity verified (80 files). SHA-256: `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`.
 
 ## v0.55.24
 Unexpected ingest processing-worker errors now stop the capture source and classify the session as `processing_error`; controller recovery status includes diagnostic detail. Regression test verifies cleanup and classification.
@@ -79,4 +82,13 @@ Use only lawful streams; no DRM, authentication, or geoblock bypass.
 - Regression test validates capture shutdown and error classification.
 - Local tests: 332 passed, 2 skipped, 79 subtests; compileall passed.
 - ZIP: 80 files; SHA-256 `c6852cfbc6ad0dc36bdd7111f909c6d41adaec1a73c52b33d70e821325d528ea`.
+- Windows, actual device/live-stream/provider validation remains outstanding.
+
+
+## Live Dubbing v0.55.25
+
+- Controller reconnect now notifies the PCM coordinator to clear the original-audio FIFO and mixer history; queued dub is discarded and the capture adapter begins a new resampling epoch.
+- The prior reset callback is chained and restored on detach.
+- Local validation: 333 passed, 2 skipped, 79 subtests; compileall passed.
+- ZIP: 80 files; SHA-256 `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`.
 - Windows, actual device/live-stream/provider validation remains outstanding.
