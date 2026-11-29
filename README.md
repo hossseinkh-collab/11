@@ -1,22 +1,21 @@
 # Live Dubbing
 
-Windows desktop application for internet TV playback and intelligent Persian live dubbing.
+Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
-## Latest source release snapshot
-- Version: **v0.55.0**
-- Archive: `live_dubbing_app_v0_55_0.zip` (75 files; ZIP integrity verified; no cache files)
-- SHA-256: `6ed4681254e15f2777ab44ec1da7df2a5122869296ae32d5350148ca13188644`
-- Tests: **281 passed, 2 skipped, 70 subtests passed**
+## Latest release snapshot
+- Version: **v0.55.1**
+- Source archive: `live_dubbing_app_v0_55_1.zip` (75 files; ZIP integrity and cache/secret-pattern checks passed)
+- SHA-256: `941e718cc37a41f98bc6f609a8cf3f3136ce92b9e61a14278e8ddcd54f184616`
+- Tests: **287 passed, 2 skipped, 76 subtests passed**
 - `compileall`: passed
 
-## Current milestone
-Added `TimestampedPCMMixerSink`: it converts Piper WAV to target mono PCM, queues speech at source PTS, supports playback-rate adjustment, and exposes `process_original()` as the original-PCM callback seam. `play_at` requires an explicit monotonic-to-source PTS mapper. Not yet wired to Qt/FFmpeg output.
+## Change in v0.55.1
+Capture inactivity watchdog (15-second default, configurable/disableable) detects stalled PCM delivery, stops capture, and invokes the bounded reconnect flow. Continuous near-silence remains valid audio and does not trigger a reconnect. Capture idle time and a `CAPTURE STALLED` status are exposed in UI telemetry.
 
-## GitHub source-transfer status
-This repository currently mirrors release metadata only. The full 75-file v0.55.0 snapshot is archived in the ChatGPT Library as `live_dubbing_app_v0_55_0.zip`; it is **not yet committed to this GitHub repository**, and packaged Actions workflows are not active here. No GitHub CI run is claimed.
+## Current milestone and limits
+v0.55.0 introduced the timestamped PCM mixer sink, but it is not yet connected to Qt/FFmpeg output. No real Windows build/installer, GUI runtime, Whisper/Piper/Gemini API, live IPTV, or A/V synchronization is claimed. PySide6 installation was blocked locally by DNS/network; two GUI tests are skipped.
 
-## Scope
-IPTV catalog/import, stream health, FFmpeg playback/audio capture, VAD/ASR translation-to-speech pipeline, timing, recovery, telemetry, and Qt desktop UI.
+## GitHub transfer status
+This repository currently contains release metadata only. The full source archive is preserved in the project Library, but it has not been committed here. No Actions workflows are present in this repository, so no GitHub CI run is claimed. Full source transfer and CI activation remain outstanding.
 
-## Validation limits
-2 GUI tests skipped locally because PySide6 is unavailable and network/DNS prevents installing it. Windows GUI/build/installer smoke checks, real Whisper/Piper/Gemini execution, live IPTV, and synchronized A/V dubbing remain unvalidated. Legal streams only; no DRM/authentication/geoblock circumvention.
+Access lawful streams only; no DRM, authentication, or geoblock bypass.
