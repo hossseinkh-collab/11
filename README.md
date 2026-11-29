@@ -3,11 +3,11 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.14**
+- Version: **v0.55.15**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `f567b162978a586c74f81ac1c465c2dd3a7df7c9ce5d5562dc509646ebaf61f2`
-- Tests: **320 passed, 2 skipped, 79 subtests**
-- `compileall`: passed; ZIP integrity: passed (92 files, cache excluded)
+- SHA-256: `c09fb852810b6d386fc93b8b311e8f22499fe6b00aed5cabad1e996ca2635e70`
+- Tests: **322 passed, 2 skipped, 79 subtests**
+- `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -19,6 +19,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.15
+PCM FIFO diagnostics reset at stream/session boundaries, so new channels do not inherit stale underrun/drop counts.
 
 ## v0.55.14
 Added live PCM diagnostics in the UI: buffered duration, FIFO drops and underrun frames. Coordinator stats include output sample rate.
