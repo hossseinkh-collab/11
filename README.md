@@ -3,10 +3,10 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.15**
+- Version: **v0.55.16**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `c09fb852810b6d386fc93b8b311e8f22499fe6b00aed5cabad1e996ca2635e70`
-- Tests: **322 passed, 2 skipped, 79 subtests**
+- SHA-256: `c4d1206c5b5dccf116e50aad4243695c45885c2c8df3558ee35a450a7f35d9ef`
+- Tests: **323 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
@@ -19,6 +19,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.16
+Session reset waits only a bounded cancellation grace period; generation checks prevent results from cancellation-suppressing provider wrappers reaching playback. Regression tests verify old-channel TTS is discarded.
 
 ## v0.55.15
 PCM FIFO diagnostics reset at stream/session boundaries, so new channels do not inherit stale underrun/drop counts.
