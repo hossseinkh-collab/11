@@ -67,3 +67,12 @@ Use only lawful streams; no DRM, authentication, or geoblock bypass.
 - Local tests: 331 passed, 2 skipped, 79 subtests; compileall passed.
 - Archive: 93 files; SHA-256 `aeb9313cdfc1f763da31e8baffb240074d7f943669fd48a244e6dd13d02297eb`.
 - Windows/device/live stream/provider validation remains outstanding.
+
+
+## Live Dubbing v0.55.24
+
+- Ingest processing-worker failures now stop the capture source, mark `processing_error`, and trigger controller recovery.
+- Regression test validates capture shutdown and error classification.
+- Local tests: 332 passed, 2 skipped, 79 subtests; compileall passed.
+- ZIP: 80 files; SHA-256 `c6852cfbc6ad0dc36bdd7111f909c6d41adaec1a73c52b33d70e821325d528ea`.
+- Windows, actual device/live-stream/provider validation remains outstanding.
