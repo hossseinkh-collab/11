@@ -3,10 +3,10 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.17**
+- Version: **v0.55.18**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `c051b7e92b78a7a6c57fe96d588068306a86d8a63098e521d8a77fa1031e62f3`
-- Tests: **324 passed, 2 skipped, 79 subtests**
+- SHA-256: `1efbc085bd3d64a76e9fc8f7cef295cf97775876508da0c4fb8ae69f26ea7b8d`
+- Tests: **326 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
@@ -19,6 +19,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.18
+Capture stop reports confirmed child exit; if terminate/kill time out, the live process handle is retained and a new capture is refused to prevent overlapping channel decoders. Regression tests simulate a stubborn child.
 
 ## v0.55.17
 Post-sink generation checks reject stale completion after a session reset, preventing old-channel playback results from affecting fresh played/context state.
