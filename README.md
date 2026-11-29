@@ -59,3 +59,11 @@ Use only lawful streams; no DRM, authentication, or geoblock bypass.
 - Local validation: 330 passed, 2 skipped, 79 subtests; `compileall` passed.
 - ZIP: 92 files; SHA-256 `f7f555ea0e2bc834fb78dbdcdd9a6ad2315195d0d73b2e610def656308e15295`.
 - Windows, live IPTV, actual audio device, and real ASR/translation/TTS provider validation remain unverified in this environment.
+
+
+## Live Dubbing v0.55.23
+
+- Capture-read exceptions are surfaced by the reconnect controller as a dedicated cause with the error detail.
+- Local tests: 331 passed, 2 skipped, 79 subtests; compileall passed.
+- Archive: 93 files; SHA-256 `aeb9313cdfc1f763da31e8baffb240074d7f943669fd48a244e6dd13d02297eb`.
+- Windows/device/live stream/provider validation remains outstanding.
