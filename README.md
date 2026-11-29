@@ -3,11 +3,11 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.13**
+- Version: **v0.55.14**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `d8d9b285117a85226dc1fe4902b739a4dc428e1a82e98fd37747855fd1f10bac`
-- Tests: **319 passed, 2 skipped, 79 subtests**
-- `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
+- SHA-256: `f567b162978a586c74f81ac1c465c2dd3a7df7c9ce5d5562dc509646ebaf61f2`
+- Tests: **320 passed, 2 skipped, 79 subtests**
+- `compileall`: passed; ZIP integrity: passed (92 files, cache excluded)
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -19,6 +19,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.14
+Added live PCM diagnostics in the UI: buffered duration, FIFO drops and underrun frames. Coordinator stats include output sample rate.
 
 ## v0.55.13
 Added an opt-in experimental unified PCM audio checkbox in the main window. It is disabled when embedded Qt video is unavailable and locked while a session is active. When selected, it lazily injects the coordinator into MediaSession; the video remains muted while PCM owns audio. GUI/device behavior is unverified.
