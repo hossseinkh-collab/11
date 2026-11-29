@@ -6,7 +6,7 @@ Windows desktop application prototype for lawful internet-TV playback and Persia
 - Version: **v0.55.2**
 - Source archive: `live_dubbing_app_v0_55_1.zip` (75 files; ZIP integrity and cache/secret-pattern checks passed)
 - SHA-256: `941e718cc37a41f98bc6f609a8cf3f3136ce92b9e61a14278e8ddcd54f184616`
-- Tests: **287 passed, 2 skipped, 76 subtests passed**
+- Tests: **290 passed, 2 skipped, 76 subtests passed**
 - `compileall`: passed
 
 ## Change in v0.55.2
