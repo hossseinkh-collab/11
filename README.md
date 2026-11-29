@@ -3,12 +3,12 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.25**
-- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_25.zip) (stored in Library; complete source upload to GitHub remains pending)
-- SHA-256: `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`
+- Version: **v0.55.26**
+- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_26.zip) (stored in Library; complete source upload to GitHub remains pending)
+- SHA-256: `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`
 - Tests: **333 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files)
-- Latest fix: reconnect boundaries reset PCM output FIFO/mixer and invalidate stale original/dub audio; callback chaining/restoration is tested.
+- Latest fix: final Stop also resets PCM output FIFO/mixer, preventing queued original/dub audio continuing after dubbing stops.
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -21,8 +21,11 @@ Milestone-weighted estimate, not code coverage:
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
 
+## v0.55.26
+Final controller Stop clears the PCM FIFO, dub queue and mixer state after capture shutdown. A regression test verifies the reset callback. Local validation: 333 passed, 2 skipped, 79 subtests; compileall passed; ZIP integrity verified (80 files). SHA-256: `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`.
+
 ## v0.55.25
-Reconnect now triggers the PCM coordinator session reset: clears buffered original PCM, queued dub and mixer history; capture adapter detects the new bridge session and resets its resampling epoch. Callback chaining and restoration are tested. Validation: 333 passed, 2 skipped, 79 subtests; compileall passed; ZIP integrity verified (80 files). SHA-256: `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`.
+Reconnect triggers a PCM coordinator session reset to clear stale source audio and dub; capture adapter starts a new resampling epoch.
 
 ## v0.55.24
 Unexpected ingest processing-worker errors now stop the capture source and classify the session as `processing_error`; controller recovery status includes diagnostic detail. Regression test verifies cleanup and classification.
@@ -92,3 +95,12 @@ Use only lawful streams; no DRM, authentication, or geoblock bypass.
 - Local validation: 333 passed, 2 skipped, 79 subtests; compileall passed.
 - ZIP: 80 files; SHA-256 `0279c8a88029522bad268b9b96b17c050cfa3146ca7ed92554c676caeaa9fb99`.
 - Windows, actual device/live-stream/provider validation remains outstanding.
+
+
+## Live Dubbing v0.55.26
+
+- On final Stop, controller resets the PCM coordinator after stopping capture; stale buffered audio cannot keep playing.
+- Local validation: 333 passed, 2 skipped, 79 subtests; compileall passed.
+- ZIP: 80 files; SHA-256 `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`.
+- Library upload throttled temporarily; archive is available in this chat session's verified file.
+- Windows/device/live stream/provider validation remains outstanding.
