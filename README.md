@@ -5,8 +5,8 @@ Windows desktop application prototype for lawful internet-TV playback and Persia
 ## Latest release snapshot
 - Version: **v0.55.12**
 - Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `b699c3b7c1e727ae8332a9208b868ec98094459c4b577c12bb5e9ecb50d3aa8e`
-- Tests: **317 passed, 2 skipped, 79 subtests**
+- SHA-256: `85b39b3c5409277746e6595c74468cef3c62cb24c8e6efced45f826654fb5dc6`
+- Tests: **318 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
 
 ## Progress estimate: 49%
