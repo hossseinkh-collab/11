@@ -3,11 +3,12 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.21**
-- Archive: [release listing](https://github.com/hossseinkh-collab/11/releases) (binary/source ZIP is currently stored in ChatGPT Library; GitHub upload remains pending)
-- SHA-256: `042d4d83efe41bce4a8f49b51f8b857a9e29a8ecf5c76248d18f2f8dff6fc3c2`
-- Tests: **329 passed, 2 skipped, 79 subtests**
-- `compileall`: passed; ZIP integrity: passed (80 files, cache excluded)
+- Version: **v0.55.24**
+- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_24.zip) (stored in Library; complete source upload to GitHub remains pending)
+- SHA-256: `c6852cfbc6ad0dc36bdd7111f909c6d41adaec1a73c52b33d70e821325d528ea`
+- Tests: **332 passed, 2 skipped, 79 subtests**
+- `compileall`: passed; ZIP integrity: passed (80 files)
+- Latest fix: processing-worker failure stops capture, marks `processing_error`, and triggers bounded recovery.
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -19,6 +20,9 @@ Milestone-weighted estimate, not code coverage:
 | Unified Qt audio/video | 12% |
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
+
+## v0.55.24
+Unexpected ingest processing-worker errors now stop the capture source and classify the session as `processing_error`; controller recovery status includes diagnostic detail. Regression test verifies cleanup and classification.
 
 ## v0.55.19
 Capture stop reports confirmed child exit; if terminate/kill time out, the live process handle is retained and a new capture is refused to prevent overlapping channel decoders. Regression tests simulate a stubborn child.
