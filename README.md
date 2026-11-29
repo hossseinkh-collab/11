@@ -51,3 +51,11 @@ PySide6 unavailable locally, so 2 GUI tests skip. No verified Windows build/inst
 This repository still contains release metadata, not the complete application source. The archive is stored in ChatGPT Library; full source transfer to GitHub remains outstanding.
 
 Use only lawful streams; no DRM, authentication, or geoblock bypass.
+
+
+## Live Dubbing source snapshot v0.55.22
+
+- Regression fix: capture-reader exceptions are classified as `capture_error`, not clean EOF when an adapter's exit-code metadata is misleading.
+- Local validation: 330 passed, 2 skipped, 79 subtests; `compileall` passed.
+- ZIP: 92 files; SHA-256 `f7f555ea0e2bc834fb78dbdcdd9a6ad2315195d0d73b2e610def656308e15295`.
+- Windows, live IPTV, actual audio device, and real ASR/translation/TTS provider validation remain unverified in this environment.
