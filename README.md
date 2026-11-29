@@ -3,12 +3,12 @@
 Windows desktop application prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest release snapshot
-- Version: **v0.55.26**
-- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_26.zip) (stored in Library; complete source upload to GitHub remains pending)
-- SHA-256: `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`
-- Tests: **333 passed, 2 skipped, 79 subtests**
+- Version: **v0.55.27**
+- ZIP: [download](sandbox:/mnt/data/live_dubbing_app_v0_55_27.zip) (stored in Library; complete source upload to GitHub remains pending)
+- SHA-256: `11382a3d09aa270776d639e687dc81aa1b071840ed1f7069808f66482375a695`
+- Tests: **334 passed, 2 skipped, 79 subtests**
 - `compileall`: passed; ZIP integrity: passed (80 files)
-- Latest fix: final Stop also resets PCM output FIFO/mixer, preventing queued original/dub audio continuing after dubbing stops.
+- Latest fix: capture PCM adapter carries its session generation and bridge atomically rejects stale callbacks crossing reconnect/reset.
 
 ## Progress estimate: 49%
 Milestone-weighted estimate, not code coverage:
@@ -21,8 +21,11 @@ Milestone-weighted estimate, not code coverage:
 | Recovery, UI & settings | 50% |
 | Windows packaging & QA | 20% |
 
+## v0.55.27
+Capture PCM adapter now passes the session generation it converted against; the bridge atomically rejects old-generation PCM if reconnect/reset occurs between resampling and FIFO submission. Regression test reproduces reset in the conversion-to-submit race. Validation: 334 passed, 2 skipped, 79 subtests; compileall passed; ZIP integrity verified (80 files). SHA-256: `11382a3d09aa270776d639e687dc81aa1b071840ed1f7069808f66482375a695`.
+
 ## v0.55.26
-Final controller Stop clears the PCM FIFO, dub queue and mixer state after capture shutdown. A regression test verifies the reset callback. Local validation: 333 passed, 2 skipped, 79 subtests; compileall passed; ZIP integrity verified (80 files). SHA-256: `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`.
+Final controller Stop clears the PCM FIFO, dub queue and mixer state after capture shutdown; this prevents queued audio continuing after Stop.
 
 ## v0.55.25
 Reconnect triggers a PCM coordinator session reset to clear stale source audio and dub; capture adapter starts a new resampling epoch.
@@ -104,3 +107,12 @@ Use only lawful streams; no DRM, authentication, or geoblock bypass.
 - ZIP: 80 files; SHA-256 `0181707cfb2813be270865452535aaeadb6a856e7077bfdcd4e90b68cf9e5ccf`.
 - Library upload throttled temporarily; archive is available in this chat session's verified file.
 - Windows/device/live stream/provider validation remains outstanding.
+
+
+## Live Dubbing v0.55.27
+
+- Capture PCM adapter submits only with the session generation it converted against; bridge rejects stale generation atomically if reset races between conversion and FIFO write.
+- Regression test simulates reset during that exact window.
+- Local tests: 334 passed, 2 skipped, 79 subtests; compileall passed.
+- ZIP: 80 files; SHA-256 `11382a3d09aa270776d639e687dc81aa1b071840ed1f7069808f66482375a695`.
+- Library upload is temporarily throttled; Windows/device/live-stream/provider validation remains outstanding.
