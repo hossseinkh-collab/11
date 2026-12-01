@@ -9,7 +9,7 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 ## Latest locally verified development package
 
 - Version: **v0.55.28**
-- Clean archive: [live_dubbing_app_v0_55_28_clean.zip](sandbox:/mnt/data/live_dubbing_app_v0_55_28_clean.zip) (92 ZIP entries including directory entries; 92 files? ZIP listing count 92, no cache)
+- Clean archive: [live_dubbing_app_v0_55_28_clean.zip](sandbox:/mnt/data/live_dubbing_app_v0_55_28_clean.zip) (81 files; 92 ZIP entries including directory records; 186,154 bytes; cache-free)
 - SHA-256: `ad330ffd7bca03f8ca619a2d39edbdda79328e1cd3e13aeb584f96d25ca86c73`
 - Tests on extracted package: **341 passed, 2 skipped, 79 subtests**
 - `compileall`: passed
