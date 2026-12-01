@@ -1,3 +1,9 @@
+## Development snapshot v0.55.31 (2026-12-01)
+- Capture PCM adapter separates small timestamp jitter from material source-PTS discontinuities. At the configurable 0.5 s default threshold, it starts a bridge session and clears stale FIFO + queued dub audio, preventing old-timeline PCM leaking after seek/reconnect-sized gaps.
+- Added validation for reset threshold and regressions covering session reset, old queue clearing, and jitter behavior.
+- Validation: 346 passed, 2 skipped, 84 subtests; compileall passed. Clean archive: 81 files, 180,899 bytes; SHA-256 87594f8fccbd564e3746effdbcdf203a29abe26101f9fb85ad9f9c17845ff3dc.
+- No Windows build, physical Qt device, live IPTV, real provider, or A/V sync test claimed. Full source mirror remains incomplete.
+
 ## Development snapshot v0.55.30 (2026-12-01)
 - Corrected live UI telemetry wiring so capture-clock drift, sample/observation count, and timeline discontinuity/re-anchor count are passed from the active controller into the telemetry formatter. Added sample count display.
 - Focused validation: 69 passed, 24 subtests. Full suite: 344 passed, 2 skipped, 79 subtests. compileall passed. Skips are Qt-dependent due to PySide6 unavailable.
