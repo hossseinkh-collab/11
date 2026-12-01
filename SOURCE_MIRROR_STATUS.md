@@ -6,17 +6,18 @@ Updated: 2026-12-01
 
 - GitHub repository: `hossseinkh-collab/11`
 - Authenticated GitHub account has push permission.
-- Local source snapshot v0.55.29 was updated, tested and packaged.
-- Test suite: `343 passed, 2 skipped, 79 subtests passed`.
-- `compileall` passed; installer version and `VERSION` align at 0.55.29.
-- Clean archive: 81 files, 179,809 bytes; ZIP testzip clean; no caches/bytecode.
-- Archive SHA-256: `e11ffef518601675f38a668e7cca2454f0eb741705e428812467dc513515e541`.
-- Release notes and repository `VERSION` marker updated.
-- Windows QA workflow is present, but full-source guard prevents it from pretending tests passed before source is mirrored.
+- Local source snapshot v0.55.30 was updated, tested and packaged.
+- Full test suite: **344 passed, 2 skipped, 79 subtests passed**; `compileall` passed.
+- Focused telemetry/controller/capture suite: 69 passed, 24 subtests.
+- Clean archive: 81 files, 180,089 bytes; ZIP integrity clean; no caches/bytecode.
+- Archive SHA-256: `5b45c0460376f6ad01dc14519aecbc22f4a38542452486b208d06d59a476350c`.
+- Repository `VERSION`, README and changelog updated to v0.55.30.
+- Release notes and a unified-diff patch artifact are committed to GitHub for this version.
+- Windows QA workflow is present, but its source-tree guard prevents it from pretending tests passed before the full source mirror exists.
 
 ## Not yet completed
 
-The full source code and tests are still not mirrored in this repository. The GitHub connector can write UTF-8 repository files, but no binary ZIP upload/release-asset operation or direct authenticated git-push transport is available in this session. Thus only documentation/version metadata are committed; the application source change is not committed to GitHub yet.
+The full source code and tests are still not mirrored in this repository. The GitHub connector can write UTF-8 repository files, but no binary ZIP upload/release-asset operation or direct authenticated git-push transport is available in this session. Thus the source change is available as a patch artifact, but not integrated into the application's repository source tree.
 
 ## Next step to finish source synchronization
 
