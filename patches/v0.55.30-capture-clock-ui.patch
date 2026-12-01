@@ -1,28 +1,31 @@
 --- a/src/ui/telemetry.py
 +++ b/src/ui/telemetry.py
-@@
+@@ -43,7 +43,8 @@
+ 
+ 
  def format_pipeline_telemetry(stats, *, capture_idle_seconds=None, capture_stalled=False,
 -                              capture_clock_drift_ppm=None, capture_clock_discontinuities=None):
 +                              capture_clock_drift_ppm=None, capture_clock_discontinuities=None,
 +                              capture_clock_observations=None):
-@@
-     if capture_clock_drift_ppm is not None:
-         try:
+     """Return one short diagnostic line; values are approximate rolling averages."""
+     if not stats:
+         text = "Queue — · Translate — · TTS — · Latency — · Buffer —"
+@@ -69,6 +70,12 @@
              drift = float(capture_clock_drift_ppm)
              if drift == drift and abs(drift) != float("inf"):
                  text += f" · Capture clock {drift:+.0f} ppm"
-         except (TypeError, ValueError, OverflowError):
-             pass
++        except (TypeError, ValueError, OverflowError):
++            pass
 +    if capture_clock_observations is not None:
 +        try:
 +            observations = max(0, int(capture_clock_observations))
 +            text += f" · Clock samples {observations}"
-+        except (TypeError, ValueError, OverflowError):
-+            pass
-@@
+         except (TypeError, ValueError, OverflowError):
+             pass
+     if capture_clock_discontinuities is not None:
 --- a/src/ui/main_window.py
 +++ b/src/ui/main_window.py
-@@
+@@ -134,8 +134,15 @@
          stats = self.dubber.stats if self.dubber else None
          capture_idle = self.dubber.capture_idle_seconds if self.dubber else None
          capture_stalled = self.dubber.capture_stalled if self.dubber else False
@@ -36,13 +39,11 @@
 +            capture_clock_drift_ppm=capture_drift,
 +            capture_clock_discontinuities=capture_discontinuities,
 +            capture_clock_observations=capture_observations))
-@@
+         self.pipeline_hint.setText(bottleneck_hint(stats))
+         coordinator_stats = self._pcm_coordinator.stats if self._pcm_coordinator else None
 --- a/tests/test_ui_telemetry.py
 +++ b/tests/test_ui_telemetry.py
-@@
-     def test_capture_clock_drift_and_reanchors_are_visible_and_sanitized(self):
-         text = format_pipeline_telemetry(self.stats(), capture_clock_drift_ppm=-125.4,
-             capture_clock_discontinuities=2)
+@@ -68,11 +68,16 @@
          self.assertIn("Capture clock -125 ppm", text)
          self.assertIn("Clock re-anchor 2", text)
  
@@ -56,3 +57,6 @@
          self.assertNotIn("Capture clock", text)
          self.assertNotIn("Clock re-anchor", text)
 +        self.assertNotIn("Clock samples", text)
+ 
+     def test_pcm_output_state_device_and_error_are_displayed_safely(self):
+         pcm = SimpleNamespace(buffered_frames=4800, dropped_frames=2, underrun_frames=4,
