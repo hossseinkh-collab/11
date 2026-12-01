@@ -1,0 +1,58 @@
+--- a/src/ui/telemetry.py
++++ b/src/ui/telemetry.py
+@@
+ def format_pipeline_telemetry(stats, *, capture_idle_seconds=None, capture_stalled=False,
+-                              capture_clock_drift_ppm=None, capture_clock_discontinuities=None):
++                              capture_clock_drift_ppm=None, capture_clock_discontinuities=None,
++                              capture_clock_observations=None):
+@@
+     if capture_clock_drift_ppm is not None:
+         try:
+             drift = float(capture_clock_drift_ppm)
+             if drift == drift and abs(drift) != float("inf"):
+                 text += f" · Capture clock {drift:+.0f} ppm"
+         except (TypeError, ValueError, OverflowError):
+             pass
++    if capture_clock_observations is not None:
++        try:
++            observations = max(0, int(capture_clock_observations))
++            text += f" · Clock samples {observations}"
++        except (TypeError, ValueError, OverflowError):
++            pass
+@@
+--- a/src/ui/main_window.py
++++ b/src/ui/main_window.py
+@@
+         stats = self.dubber.stats if self.dubber else None
+         capture_idle = self.dubber.capture_idle_seconds if self.dubber else None
+         capture_stalled = self.dubber.capture_stalled if self.dubber else False
++        capture_clock = self.dubber.capture_clock if self.dubber else None
++        capture_drift = capture_clock.drift_ppm if capture_clock else None
++        capture_observations = capture_clock.observations if capture_clock else None
++        capture_discontinuities = self.dubber.capture_clock_discontinuities if self.dubber else None
+         self.pipeline_telemetry.setText(format_pipeline_telemetry(stats,
+-            capture_idle_seconds=capture_idle, capture_stalled=capture_stalled))
++            capture_idle_seconds=capture_idle, capture_stalled=capture_stalled,
++            capture_clock_drift_ppm=capture_drift,
++            capture_clock_discontinuities=capture_discontinuities,
++            capture_clock_observations=capture_observations))
+@@
+--- a/tests/test_ui_telemetry.py
++++ b/tests/test_ui_telemetry.py
+@@
+     def test_capture_clock_drift_and_reanchors_are_visible_and_sanitized(self):
+         text = format_pipeline_telemetry(self.stats(), capture_clock_drift_ppm=-125.4,
+             capture_clock_discontinuities=2)
+         self.assertIn("Capture clock -125 ppm", text)
+         self.assertIn("Clock re-anchor 2", text)
+ 
++    def test_capture_clock_observation_count_is_visible(self):
++        text = format_pipeline_telemetry(None, capture_clock_observations=12)
++        self.assertIn("Clock samples 12", text)
++
+     def test_invalid_capture_clock_diagnostics_are_ignored(self):
+         text = format_pipeline_telemetry(None, capture_clock_drift_ppm=float("nan"),
+             capture_clock_discontinuities="bad")
+         self.assertNotIn("Capture clock", text)
+         self.assertNotIn("Clock re-anchor", text)
++        self.assertNotIn("Clock samples", text)
