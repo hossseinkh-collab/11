@@ -27,6 +27,10 @@ FFprobe packet timestamp monitor now parses the first valid time-base ratio from
 ## Validation limits
 Local FFmpeg plumbing is verified, but the smoke test does not verify renderer/device playback or presentation synchronization. PySide6 unavailable locally, so 2 GUI tests skip. No Windows build/installer, IPTV live-stream, or real Whisper/Piper/Gemini test is claimed.
 
+## Verified development patch v0.55.28
+- New development snapshot: `development-snapshot-v0.55.28.md` — exception-safe controller PCM detach; 341 passed, 2 skipped, 79 subtests; compileall passed. ZIP SHA-256: `1425d54068fd56a635a84567347a007bb5bda8c01f2e7a7f5ec7521482ac5335`.
+- Incremental base is the v0.55.27 Library archive, not the advertised v0.55.38 full source; it is a reproducible development package, not a replacement release.
+
 ## Verified development patch v0.55.27
 - Patch file: `source-patch-v0.55.27.patch` (applies cleanly to the v0.55.26 complete Library source baseline).
 - Local validation: **340 passed, 2 skipped, 79 subtests**; compileall passed; Qt output start/stop state/error cleanup covered with mocked Qt.
