@@ -1,0 +1,53 @@
+--- a/src/dubbing/pcm_playback_bridge.py
++++ b/src/dubbing/pcm_playback_bridge.py
+@@ -4,6 +4,7 @@
+ from dataclasses import dataclass
+ import struct
+ import threading
++import math
+ 
+ 
+ @dataclass(frozen=True)
+@@ -106,9 +107,16 @@
+     This intentionally dependency-free resampler is suitable for plumbing tests,
+     not a production-quality anti-aliasing filter. The source PTS is preserved.
+     """
+-    def __init__(self, bridge: PCMPlaybackBridge, *, source_channels: int = 1):
++    def __init__(self, bridge: PCMPlaybackBridge, *, source_channels: int = 1,
++                 session_reset_threshold_seconds: float = 0.5):
+         if source_channels not in (1, 2):
+             raise ValueError("source_channels must be mono or stereo")
++        if (isinstance(session_reset_threshold_seconds, bool) or
++                not isinstance(session_reset_threshold_seconds, (int, float)) or
++                not math.isfinite(float(session_reset_threshold_seconds)) or
++                session_reset_threshold_seconds < 0):
++            raise ValueError("session_reset_threshold_seconds must be finite and non-negative")
++        self.session_reset_threshold_seconds = float(session_reset_threshold_seconds)
+         self.bridge = bridge
+         self.source_channels = source_channels
+         self.source_frame_bytes = source_channels * 2
+@@ -146,11 +154,21 @@
+             session_changed = session_id != self._session_id
+             format_changed = self._source_rate is not None and self._source_rate != sample_rate
+             pts_discontinuity = False
++            discontinuity_seconds = 0.0
+             if self._expected_next_pts is not None and not session_changed and not format_changed:
+-                # FFmpeg timestamps can jitter by a couple frames, but a true
+-                # seek/reconnect/gap must not carry interpolation phase across it.
++                # Small timestamp jitter resets interpolation phase, while a
++                // material gap/backward jump invalidates queued output as well.
++                discontinuity_seconds = abs(float(source_pts) - self._expected_next_pts)
+                 tolerance = max(0.005, 2.0 / sample_rate)
+-                pts_discontinuity = abs(float(source_pts) - self._expected_next_pts) > tolerance
++                pts_discontinuity = discontinuity_seconds > tolerance
++            large_discontinuity = (pts_discontinuity and
++                discontinuity_seconds >= self.session_reset_threshold_seconds)
++            if large_discontinuity:
++                # The FIFO may still contain PCM from the previous source epoch.
++                # Clear it and queued dub atomically with a bridge session reset
++                # so old audio cannot leak into a seek/reconnect after the gap.
++                session_id = self.bridge.start_session(clear_output=True)
++                session_changed = True
+             if session_changed or format_changed or pts_discontinuity:
+                if pts_discontinuity:
+                    self.discontinuities += 1
