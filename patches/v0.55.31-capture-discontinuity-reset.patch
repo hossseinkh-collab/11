@@ -35,7 +35,7 @@
 -                # FFmpeg timestamps can jitter by a couple frames, but a true
 -                # seek/reconnect/gap must not carry interpolation phase across it.
 +                # Small timestamp jitter resets interpolation phase, while a
-+                // material gap/backward jump invalidates queued output as well.
++                # material gap/backward jump invalidates queued output as well.
 +                discontinuity_seconds = abs(float(source_pts) - self._expected_next_pts)
                  tolerance = max(0.005, 2.0 / sample_rate)
 -                pts_discontinuity = abs(float(source_pts) - self._expected_next_pts) > tolerance
@@ -49,5 +49,5 @@
 +                session_id = self.bridge.start_session(clear_output=True)
 +                session_changed = True
              if session_changed or format_changed or pts_discontinuity:
-                if pts_discontinuity:
-                    self.discontinuities += 1
+                 if pts_discontinuity:
+                     self.discontinuities += 1
