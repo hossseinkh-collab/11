@@ -1,7 +1,7 @@
 --- a/README.md
 +++ b/README.md
 @@ -1,3 +1,5 @@
-+**Version: 0.55.27** — Experimental PCM output telemetry now reports QAudioSink state, device name and backend errors; startup error rollback and fake-Qt tests cover failure handling. This is not physical audio-device validation.
++**Version: 0.55.27** — Experimental PCM output telemetry now reports QAudioSink state, device name and backend errors; start/stop error handling closes the QIODevice and preserves cleanup, covered by fake-Qt tests. This is not physical audio-device validation.
 +
  **Version: 0.55.26** — Windows packaging CI now installs FFmpeg, pytest and PySide6, explicitly checks the UI dependency, and runs the full GUI-enabled suite and compileall before packaging. The initial-retry test now models a live recovered source (VAD silence tail, then waits for Stop) to avoid racing a legitimate EOF reconnect. Based on the latest complete Library source archive v0.55.25; the GitHub README advertises v0.55.38, but that source snapshot is not available here. Windows CI has not yet run for this version.
  
@@ -13,7 +13,7 @@
 -### Validation snapshot (v0.55.25)
 -- Tests: **333 passed, 2 skipped, 79 subtests passed** (`pytest -q`).
 +### Validation snapshot (v0.55.27)
-+- Tests: **338 passed, 2 skipped, 79 subtests passed** (`pytest -q`).
++- Tests: **340 passed, 2 skipped, 79 subtests passed** (`pytest -q`).
  - `compileall`: passed; VERSION and installer version aligned.
 -- PySide6 could not be installed locally due DNS/network failure; 2 GUI tests skipped. Windows GUI/build/installer and live provider/network tests remain unverified locally.
 +- PySide6 could not be installed locally due DNS/network failure; 2 real-GUI tests skipped. QtPCMOutput's API/error/state behavior was covered with mocked Qt classes. Windows GUI/build/installer and physical audio-device/live provider/network tests remain unverified locally.
@@ -25,17 +25,18 @@
  
  
 -**Current source milestone: v0.55.25 — reconnect boundaries now reset PCM coordinator/FIFO and stale original/dub audio; v0.55.24 — processing worker failure now terminates capture and triggers classified recovery; v0.55.23 — reconnect diagnostics for capture-read exceptions; v0.55.22 — capture-reader exception classification; v0.55.21 — regression test for thread-launch rollback; v0.55.20 — transactional ingest startup cleanup; v0.55.19 — reconnect diagnostics classify capture termination reasons; v0.55.18 — FFmpeg capture refuses overlapping processes when stop cannot confirm exit; v0.55.17 — stale sink completion blocked after reset; v0.55.16 — session reset bounded when cancellation is suppressed; v0.55.15 — PCM diagnostic counters reset per session; v0.55.14 — PCM FIFO/underrun/drop telemetry; v0.55.13 — opt-in GUI switch for PCM output; v0.55.12 — optional PCM coordinator lifecycle integration with MediaSession; v0.55.8 — capture PCM format conversion and controller bridge wiring; v0.55.7 — live-capture PCM callback seam; v0.55.6 — PCM mixer-to-output FIFO bridge; v0.55.5 — optional Qt PCM output adapter; v0.55.4 — corrected FIFO drop accounting; v0.55.3 — bounded PCM output FIFO and capture inactivity watchdog; v0.55.0 — timestamped PCM mixer sink; v0.54.1 — bounded, thread-safe timed PCM queue; v0.54.0 — timestamp-aligned real-time PCM mixer with ducking/limiting; v0.53.0 — source-PTS PCM buffer.**
-+**Current source milestone: v0.55.27 — QAudioSink state/device/error telemetry and start-error rollback; v0.55.25 — reconnect boundaries now reset PCM coordinator/FIFO and stale original/dub audio; v0.55.24 — processing worker failure now terminates capture and triggers classified recovery; v0.55.23 — reconnect diagnostics for capture-read exceptions; v0.55.22 — capture-reader exception classification; v0.55.21 — regression test for thread-launch rollback; v0.55.20 — transactional ingest startup cleanup; v0.55.19 — reconnect diagnostics classify capture termination reasons; v0.55.18 — FFmpeg capture refuses overlapping processes when stop cannot confirm exit; v0.55.17 — stale sink completion blocked after reset; v0.55.16 — session reset bounded when cancellation is suppressed; v0.55.15 — PCM diagnostic counters reset per session; v0.55.14 — PCM FIFO/underrun/drop telemetry; v0.55.13 — opt-in GUI switch for PCM output; v0.55.12 — optional PCM coordinator lifecycle integration with MediaSession; v0.55.8 — capture PCM format conversion and controller bridge wiring; v0.55.7 — live-capture PCM callback seam; v0.55.6 — PCM mixer-to-output FIFO bridge; v0.55.5 — optional Qt PCM output adapter; v0.55.4 — corrected FIFO drop accounting; v0.55.3 — bounded PCM output FIFO and capture inactivity watchdog; v0.55.0 — timestamped PCM mixer sink; v0.54.1 — bounded, thread-safe timed PCM queue; v0.54.0 — timestamp-aligned real-time PCM mixer with ducking/limiting; v0.53.0 — source-PTS PCM buffer.**
++**Current source milestone: v0.55.27 — QAudioSink state/device/error telemetry and start/stop cleanup on backend errors; v0.55.25 — reconnect boundaries now reset PCM coordinator/FIFO and stale original/dub audio; v0.55.24 — processing worker failure now terminates capture and triggers classified recovery; v0.55.23 — reconnect diagnostics for capture-read exceptions; v0.55.22 — capture-reader exception classification; v0.55.21 — regression test for thread-launch rollback; v0.55.20 — transactional ingest startup cleanup; v0.55.19 — reconnect diagnostics classify capture termination reasons; v0.55.18 — FFmpeg capture refuses overlapping processes when stop cannot confirm exit; v0.55.17 — stale sink completion blocked after reset; v0.55.16 — session reset bounded when cancellation is suppressed; v0.55.15 — PCM diagnostic counters reset per session; v0.55.14 — PCM FIFO/underrun/drop telemetry; v0.55.13 — opt-in GUI switch for PCM output; v0.55.12 — optional PCM coordinator lifecycle integration with MediaSession; v0.55.8 — capture PCM format conversion and controller bridge wiring; v0.55.7 — live-capture PCM callback seam; v0.55.6 — PCM mixer-to-output FIFO bridge; v0.55.5 — optional Qt PCM output adapter; v0.55.4 — corrected FIFO drop accounting; v0.55.3 — bounded PCM output FIFO and capture inactivity watchdog; v0.55.0 — timestamped PCM mixer sink; v0.54.1 — bounded, thread-safe timed PCM queue; v0.54.0 — timestamp-aligned real-time PCM mixer with ducking/limiting; v0.53.0 — source-PTS PCM buffer.**
  
  The UI now displays rolling queue, translation, TTS, end-to-end latency, and playout-buffer metrics, plus a read-only likely-bottleneck hint. These are diagnostics—not automatic provider tuning or proof of real-stream sync.
  
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -1,3 +1,9 @@
+@@ -1,3 +1,10 @@
 +## v0.55.27
 +- Qt PCM output now records normalized `QAudioSink` state, selected device description, and backend errors; startup errors roll back the QIODevice and sink.
-+- Coordinator statistics preserve output-start failures and expose device/state/error details to UI telemetry.
-+- PCM telemetry displays Qt state/device/error, sanitizing whitespace and truncating diagnostics to keep the single-line UI readable. Added fake-Qt tests for clean start/stop, unsupported formats, and start-error rollback.
++- Output-stop exceptions are handled best-effort: the QIODevice is still closed, FIFO/session cleanup continues, and the coordinator detaches the controller while retaining the diagnostic.
++- Coordinator statistics preserve output-start/stop failures and expose device/state/error details to UI telemetry.
++- PCM telemetry displays Qt state/device/error, sanitizing whitespace and truncating diagnostics to keep the single-line UI readable. Added fake-Qt tests for clean start/stop, unsupported formats, and start/stop error cleanup.
 +- This is diagnostics and startup-safety coverage only; physical audio-device output remains unverified.
 +
  ## v0.55.26
@@ -57,7 +58,7 @@
  
 --- a/src/dubbing/qt_pcm_output.py
 +++ b/src/dubbing/qt_pcm_output.py
-@@ -56,15 +56,79 @@
+@@ -56,31 +56,98 @@
          self.device = _FIFODevice(buffer)
          self._QIODevice = QIODevice
          self.sink = QAudioSink(selected_device, fmt)
@@ -139,13 +140,28 @@
          self.running = True
  
      def stop(self, *, clear_buffer: bool = False):
-@@ -72,15 +136,9 @@
-             self.sink.stop()
-         self.device.close()
-         self.running = False
-+        self._refresh_state()
-         if clear_buffer:
-             self.buffer.clear()
+-        if self.running:
+-            self.sink.stop()
+-        self.device.close()
+-        self.running = False
+-        if clear_buffer:
+-            self.buffer.clear()
++        try:
++            if self.running:
++                self.sink.stop()
++        except Exception as exc:
++            self._output_error = f"StopError: {exc}"
++        finally:
++            try:
++                self.device.close()
++            except Exception as exc:
++                self._output_error = f"DeviceCloseError: {exc}"
++            self.running = False
++            self._refresh_state()
++            if clear_buffer:
++                self.buffer.clear()
++        # Output shutdown remains best-effort: the QIODevice is closed and the
++        # coordinator can detach safely even if Qt reports a device stop error.
  
      def volume(self, value: float):
          self.sink.setVolume(max(0.0, min(1.0, float(value))))
@@ -202,7 +218,28 @@
                  self.output = None
                  self.bridge.stop_session(clear_output=True)
                  raise
-@@ -139,6 +143,33 @@
+@@ -121,8 +125,19 @@
+     def stop(self, *, detach=True):
+         with self._lock:
+             if self.output is not None:
++                output = self.output
+                 try:
+-                    self.output.stop(clear_buffer=True)
++                    output.stop(clear_buffer=True)
++                except Exception as exc:
++                    self._last_output_error = f"StopError: {exc}"
++                else:
++                    error = getattr(output, "output_error", None)
++                    try:
++                        error = error() if callable(error) else error
++                    except Exception:
++                        error = None
++                    if error:
++                        self._last_output_error = str(error)
+                 finally:
+                     self.output = None
+             self._running = False
+@@ -139,6 +154,33 @@
      @property
      def stats(self):
          bridge_stats = self.bridge.stats
@@ -292,7 +329,32 @@
  
      def make_wav(self, samples, rate=8000):
          out = io.BytesIO()
-@@ -132,6 +141,8 @@
+@@ -125,6 +134,24 @@
+         self.assertEqual(coordinator.stats.dropped_frames, 0)
+         coordinator.stop()
+ 
++    def test_output_stop_exception_still_cleans_coordinator_and_detaches(self):
++        class BrokenStopOutput(FakeOutput):
++            def stop(self, *, clear_buffer=False):
++                raise RuntimeError("device stop failed")
++        coordinator = PCMPlaybackCoordinator(sample_rate=8000, channels=1,
++            output_factory=BrokenStopOutput)
++        controller = FakeController()
++        original_sink = controller.sink
++        coordinator.attach_controller(controller)
++        coordinator.start()
++        coordinator.stop(detach=True)
++        self.assertFalse(coordinator.running)
++        self.assertIsNone(coordinator.output)
++        self.assertIsNone(controller.callback)
++        self.assertIs(controller.sink, original_sink)
++        self.assertEqual(coordinator.stats.output_error, "StopError: device stop failed")
++        self.assertEqual(coordinator.buffer.buffered_frames, 0)
++
+     def test_output_start_failure_rolls_back_running_and_fifo(self):
+         coordinator = PCMPlaybackCoordinator(sample_rate=8000, channels=1,
+             output_factory=lambda *args, **kwargs: type("Broken", (), {"start": lambda self: (_ for _ in ()).throw(RuntimeError("device"))})())
+@@ -132,6 +159,8 @@
              coordinator.start()
          self.assertFalse(coordinator.running)
          self.assertIsNone(coordinator.output)
@@ -328,7 +390,7 @@
      unittest.main()
 --- a/tests/test_qt_pcm_output.py
 +++ b/tests/test_qt_pcm_output.py
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,145 @@
 +import sys
 +import types
 +import unittest
@@ -386,6 +448,7 @@
 +        self._error = "NoError"
 +        self.stateChanged = FakeSignal()
 +        self.fail_on_start = False
++        self.fail_on_stop = False
 +        self.stopped = False
 +    def state(self):
 +        return self._state
@@ -400,6 +463,8 @@
 +        self.stateChanged.emit(self._state)
 +    def stop(self):
 +        self.stopped = True
++        if self.fail_on_stop:
++            raise RuntimeError("mock stop failure")
 +        self._state = "StoppedState"
 +        self.stateChanged.emit(self._state)
 +    def setVolume(self, _volume):
@@ -448,6 +513,18 @@
 +            self.assertFalse(output.device.opened)
 +            self.assertTrue(sink.stopped)
 +            self.assertEqual(output.output_error, "OpenError")
++
++    def test_stop_error_still_closes_device_and_records_diagnostic(self):
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            output = QtPCMOutput(buffer, sample_rate=8000, channels=1)
++            output.start()
++            sink.fail_on_stop = True
++            output.stop(clear_buffer=True)
++            self.assertFalse(output.running)
++            self.assertFalse(output.device.opened)
++            self.assertIn("StopError: mock stop failure", output.output_error)
 +
 +    def test_unsupported_device_format_is_rejected_before_sink_creation(self):
 +        device, sink = FakeQtDevice(supported=False), FakeQAudioSink()
