@@ -51,3 +51,39 @@
              if session_changed or format_changed or pts_discontinuity:
                  if pts_discontinuity:
                      self.discontinuities += 1
+--- a/tests/test_pcm_playback_bridge.py
++++ b/tests/test_pcm_playback_bridge.py
+@@ -114,7 +114,32 @@
+         self.assertEqual(second, 28)
+         self.assertEqual(adapter.discontinuities, 1)
+         self.assertEqual(adapter.converted_frames, 28)  # new local epoch
+-        self.assertEqual(fifo.buffered_frames, 56)
++        # A material discontinuity starts a fresh bridge epoch and discards
++        # buffered source PCM so pre-seek audio cannot be heard after the seek.
++        self.assertEqual(bridge.stats.session_id, 1)
++        self.assertEqual(fifo.buffered_frames, 28)
++
++    def test_large_capture_pts_gap_clears_fifo_and_queued_dub(self):
++        bridge, mixer, fifo = self.make_bridge(rate=8000, channels=1)
++        adapter = CapturePCMAdapter(bridge, session_reset_threshold_seconds=0.25)
++        chunk = b"\x00\x00" * 8
++        adapter(chunk, 0.0, 8000)
++        mixer.queue_dub(1.0, b"\x10\x00" * 12)
++        self.assertEqual(fifo.buffered_frames, 8)
++        # A 2-second gap is a seek/reconnect-sized discontinuity. Reset drops
++        # both stale output frames and speech scheduled on the old timeline.
++        accepted = adapter(chunk, 2.0, 8000)
++        self.assertEqual(accepted, 8)
++        self.assertEqual(bridge.stats.session_id, 1)
++        self.assertEqual(fifo.buffered_frames, 8)
++        self.assertEqual(mixer.queued_chunks, 0)
++        self.assertEqual(adapter.discontinuities, 1)
++
++    def test_capture_adapter_validates_discontinuity_reset_threshold(self):
++        bridge, mixer, fifo = self.make_bridge()
++        for invalid in (-1, float("nan"), float("inf"), True, "0.5"):
++            with self.subTest(value=invalid), self.assertRaisesRegex(ValueError, "finite and non-negative"):
++                CapturePCMAdapter(bridge, session_reset_threshold_seconds=invalid)
+ 
+     def test_capture_adapter_rejects_nonfinite_pts(self):
+         bridge, mixer, fifo = self.make_bridge()
