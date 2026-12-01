@@ -6,12 +6,13 @@ This reproducible patch is based on the complete Library archive `live_dubbing_a
 ## Changes
 - Experimental Qt PCM output now exposes normalized QAudioSink state, output device description, and backend errors.
 - Start-time QAudioSink errors close the QIODevice, stop the sink, and propagate a safe diagnostic.
-- PCM coordinator retains startup failures and exposes Qt state/device/error in stats.
+- Output-stop errors are handled best-effort: the QIODevice still closes, FIFO/session cleanup completes, and controller detachment continues while the error is retained.
+- PCM coordinator retains start/stop failures and exposes Qt state/device/error in stats.
 - Single-line UI telemetry displays state, device, and bounded/whitespace-normalized error detail.
 - Added mocked Qt tests for clean start/stop, unsupported PCM format, and failed sink start rollback.
 
 ## Validation
-- `pytest -q`: **338 passed, 2 skipped, 79 subtests passed**.
+- `pytest -q`: **340 passed, 2 skipped, 79 subtests passed**.
 - `python -m compileall -q main.py src scripts`: passed.
 - FFmpeg 7.1.5 available; synthetic/local FFmpeg tests ran in suite.
 - PySide6 not installed (ModuleNotFoundError); 2 real GUI tests skipped. Qt adapter behavior covered with fake Qt classes.
