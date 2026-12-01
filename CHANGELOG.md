@@ -1,3 +1,9 @@
+## Development snapshot v0.55.30 (2026-12-01)
+- Corrected live UI telemetry wiring so capture-clock drift, sample/observation count, and timeline discontinuity/re-anchor count are passed from the active controller into the telemetry formatter. Added sample count display.
+- Focused validation: 69 passed, 24 subtests. Full suite: 344 passed, 2 skipped, 79 subtests. compileall passed. Skips are Qt-dependent due to PySide6 unavailable.
+- Archive integrity: 81 files, 180,089 bytes; no cache files. SHA-256: 5b45c0460376f6ad01dc14519aecbc22f4a38542452486b208d06d59a476350c.
+- No Windows build, real audio device, live IPTV, real provider, or A/V synchronization validation is claimed. Full source mirror remains incomplete.
+
 ## Development snapshot v0.55.28 (2026-12-01)
 - Exception-safe PCM controller detach: restores controller sink/session callback and clears coordinator refs even when detach raises; failure is surfaced as DetachError telemetry.
 - Local validation: 341 passed, 2 skipped, 79 subtests; compileall passed. Full source package locally validated; GUI skips because PySide6 unavailable.
