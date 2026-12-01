@@ -1,3 +1,9 @@
+## Development snapshot v0.55.28 (2026-12-01)
+- Exception-safe PCM controller detach: restores controller sink/session callback and clears coordinator refs even when detach raises; failure is surfaced as DetachError telemetry.
+- Local validation: 341 passed, 2 skipped, 79 subtests; compileall passed. Full source package locally validated; GUI skips because PySide6 unavailable.
+- GitHub repository source mirror remains incomplete; Windows workflow is source-gated and will not report absent source as tested.
+- Clean archive SHA-256: ad330ffd7bca03f8ca619a2d39edbdda79328e1cd3e13aeb584f96d25ca86c73.
+
 ## v0.55.1
 - Added a configurable 15-second default capture inactivity watchdog. If no PCM chunks arrive, it stops the stalled decoder and classifies the end as `capture_stall` for bounded reconnect recovery. Continuous near-silence remains valid data.
 - Serialized capture shutdown across watchdog/reader/user Stop races; exposed idle/stalled diagnostics and GUI telemetry.
