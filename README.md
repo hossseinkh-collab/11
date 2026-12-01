@@ -4,20 +4,19 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 
 ## Source mirror status — 2026-12-01
 
-**The complete application source and test suite are not yet committed in this GitHub repository.** The repo currently contains release/development notes, patch artifacts and automation metadata. This is not a full source mirror, and CI must not be interpreted as validating the app until the source tree is uploaded.
+**The complete application source and test suite are not yet committed in this GitHub repository.** The repo currently contains release/development notes, patch artifacts and automation metadata. It is not a full source mirror, and CI must not be interpreted as validating the app until the source tree is uploaded.
 
 ## Latest locally verified development package
 
-- Version: **v0.55.30**
-- Package: [live_dubbing_app_v0_55_30.zip](sandbox:/mnt/data/live_dubbing_app_v0_55_30.zip) (81 files; 180,089 bytes; cache-free)
-- SHA-256: `5b45c0460376f6ad01dc14519aecbc22f4a38542452486b208d06d59a476350c`
-- Tests on extracted package: **344 passed, 2 skipped, 79 subtests**
+- Version: **v0.55.31**
+- Package: [live_dubbing_app_v0_55_31.zip](sandbox:/mnt/data/live_dubbing_app_v0_55_31.zip) (81 files; 180,899 bytes; cache-free)
+- SHA-256: `87594f8fccbd564e3746effdbcdf203a29abe26101f9fb85ad9f9c17845ff3dc`
+- Tests on extracted package: **346 passed, 2 skipped, 84 subtests**
 - `compileall`: passed
 - ZIP integrity: passed; no `__pycache__`, `.pytest_cache`, or `.pyc` included.
-- Focused telemetry/controller/capture tests: 69 passed, 24 subtests.
 - Qt-dependent skips: PySide6 unavailable in this environment.
 
-The package is attached in the development chat, not hosted as a public GitHub binary. The v0.55.30 implementation patch is recorded at [patches/v0.55.30-capture-clock-ui.patch](patches/v0.55.30-capture-clock-ui.patch) and the [release notes](RELEASE_NOTES_0.55.30.md).
+The package is attached in the development chat, not hosted as a public GitHub binary. The v0.55.31 code/test patch is available at [patches/v0.55.31-capture-discontinuity-reset.patch](patches/v0.55.31-capture-discontinuity-reset.patch), with [release notes](RELEASE_NOTES_0.55.31.md).
 
 ## Windows QA workflow
 
@@ -29,7 +28,8 @@ No actual Windows build/installer run, physical audio-device playback, IPTV live
 
 ## Development snapshots
 
-- v0.55.30: capture clock diagnostics are now wired to the UI (drift, sample count, re-anchors).
+- v0.55.31: large capture PTS discontinuities clear old FIFO and queued dub audio.
+- v0.55.30: capture clock diagnostics wired to UI telemetry.
 - [v0.55.28 snapshot](development-snapshot-v0.55.28.md): PCM controller detachment cleanup regression; 341 tests.
 
 Only lawful streams; no DRM, authentication, or geoblock bypass.
