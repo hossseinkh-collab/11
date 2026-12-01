@@ -29,8 +29,8 @@ Local FFmpeg plumbing is verified, but the smoke test does not verify renderer/d
 
 ## Verified development patch v0.55.27
 - Patch file: `source-patch-v0.55.27.patch` (applies cleanly to the v0.55.26 complete Library source baseline).
-- Local validation: **338 passed, 2 skipped, 79 subtests**; compileall passed; Qt output state/error behavior covered with mocked Qt.
-- Package SHA-256: `1426f9239e91331b7aab16c444b72b78646536a186f121627c0b29d97f3a0422`.
+- Local validation: **340 passed, 2 skipped, 79 subtests**; compileall passed; Qt output start/stop state/error cleanup covered with mocked Qt.
+- Package SHA-256: `126be35caa5b9ded009522a70a63c98e08fa049ba99d14648eb71c9d02d059c4`.
 - This patch is an incremental snapshot based on v0.55.26 and does not supersede the v0.55.38 release metadata above.
 
 ## GitHub source status
