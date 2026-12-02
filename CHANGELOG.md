@@ -1,3 +1,15 @@
+## Development snapshot v0.55.33 (2026-12-02)
+- Tightened `CapturePCMAdapter` source-channel validation: only actual integer values 1 (mono) and 2 (stereo) are accepted; bool, float, string, zero and unsupported channel counts are rejected.
+- Added regression coverage for invalid channel-count types.
+- Validation on a cleanly extracted package: 348 passed, 2 skipped, 91 subtests; compileall passed.
+- Clean ZIP: 81 files, 181,548 bytes; no caches/bytecode; ZIP integrity passed. SHA-256: 186d5ad5ac49354980c8bb6cd55687bb98d93231547d10601ecd77961acc585c.
+- Patch SHA-256: 05645f504c7532593ed1704e441ed97b7d6a51c8934ea0e593442413796693e0.
+- No Windows build, real Qt device, live IPTV, real provider, or A/V-sync test is claimed.
+
+## Development snapshot v0.55.32 (2026-12-01)
+- Added an atomic, lock-consistent PCM FIFO statistics snapshot for dropped, underrun and buffered-frame counters, avoiding mixed-time telemetry during concurrent audio callbacks.
+- Validation: 347 passed, 2 skipped, 84 subtests; compileall passed. Qt-dependent tests remain skipped in the local environment.
+
 ## Development snapshot v0.55.31 (2026-12-01)
 - Capture PCM adapter separates small timestamp jitter from material source-PTS discontinuities. At the configurable 0.5 s default threshold, it starts a bridge session and clears stale FIFO + queued dub audio, preventing old-timeline PCM leaking after seek/reconnect-sized gaps.
 - Added validation for reset threshold and regressions covering session reset, old queue clearing, and jitter behavior.

@@ -1,0 +1,73 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 847ec3d..4ee5354 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## v0.55.33
++- Tightened `CapturePCMAdapter` source-channel validation: only integer channel counts 1 (mono) and 2 (stereo) are accepted; booleans and numerically equal floats are rejected rather than silently treated as valid channel layouts.
++- Added regression coverage for bool, float, string, zero and unsupported channel counts.
++
+ ## v0.55.32
+ - Added `PCMOutputBuffer.stats_snapshot()` to read dropped, underrun and buffered frame counts under one FIFO lock.
+ - `PCMPlaybackBridge.stats` now consumes that atomic snapshot, preventing mixed-time telemetry values while the audio callback concurrently reads or writes PCM.
+diff --git a/README.md b/README.md
+index 5d24c73..b132286 100644
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,5 @@
++**Version: 0.55.33** — Capture PCM adapter now strictly validates source channel count as integer mono/stereo; rejects bool/float/string coercions and invalid layouts, with regression tests.
++
+ **Version: 0.55.32** — PCM FIFO diagnostics now expose one lock-consistent snapshot of dropped, underrun and buffered frame counters. The bridge no longer reads independently changing counters while the Qt audio callback consumes data, avoiding internally inconsistent telemetry during concurrent playback. Regression coverage added.
+ 
+ **Version: 0.55.31** — Large capture PTS discontinuities (seek/gap/reconnect-sized jumps) now reset the PCM output session and clear queued original PCM and pending dub audio, preventing old-timeline audio leaking after a timestamp jump. A configurable 0.5 s default reset threshold is exposed on `CapturePCMAdapter`; small timestamp jitter still resets resampler phase without flushing the output FIFO. Validation: 346 passed, 2 skipped, 84 subtests; `compileall` passed. PySide6-dependent tests remain skipped in this environment.
+diff --git a/VERSION b/VERSION
+index 0453528..99da198 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.55.32
++0.55.33
+diff --git a/packaging/LiveDubbing.iss b/packaging/LiveDubbing.iss
+index 07c6834..5532a16 100644
+--- a/packaging/LiveDubbing.iss
++++ b/packaging/LiveDubbing.iss
+@@ -1,5 +1,5 @@
+ #define AppName "Live Dubbing"
+-#define AppVersion "0.55.32"
++#define AppVersion "0.55.33"
+ #define AppPublisher "Live Dubbing Project"
+ #define AppExeName "LiveDubbing.exe"
+ 
+diff --git a/src/dubbing/pcm_playback_bridge.py b/src/dubbing/pcm_playback_bridge.py
+index a238305..4f84c27 100644
+--- a/src/dubbing/pcm_playback_bridge.py
++++ b/src/dubbing/pcm_playback_bridge.py
+@@ -109,8 +109,9 @@ class CapturePCMAdapter:
+     """
+     def __init__(self, bridge: PCMPlaybackBridge, *, source_channels: int = 1,
+                  session_reset_threshold_seconds: float = 0.5):
+-        if source_channels not in (1, 2):
+-            raise ValueError("source_channels must be mono or stereo")
++        if (isinstance(source_channels, bool) or
++                not isinstance(source_channels, int) or source_channels not in (1, 2)):
++            raise ValueError("source_channels must be the integer 1 (mono) or 2 (stereo)")
+         if (isinstance(session_reset_threshold_seconds, bool) or
+                 not isinstance(session_reset_threshold_seconds, (int, float)) or
+                 not math.isfinite(float(session_reset_threshold_seconds)) or
+diff --git a/tests/test_pcm_playback_bridge.py b/tests/test_pcm_playback_bridge.py
+index 3bc69b5..a725403 100644
+--- a/tests/test_pcm_playback_bridge.py
++++ b/tests/test_pcm_playback_bridge.py
+@@ -135,6 +135,12 @@ class PCMPlaybackBridgeTests(unittest.TestCase):
+         self.assertEqual(mixer.queued_chunks, 0)
+         self.assertEqual(adapter.discontinuities, 1)
+ 
++    def test_capture_adapter_rejects_invalid_channel_count_types(self):
++        bridge, mixer, fifo = self.make_bridge()
++        for channels in (True, False, 1.0, 2.0, "1", 0, 3):
++            with self.subTest(channels=channels), self.assertRaisesRegex(ValueError, "source_channels"):
++                CapturePCMAdapter(bridge, source_channels=channels)
++
+     def test_capture_adapter_validates_discontinuity_reset_threshold(self):
+         bridge, mixer, fifo = self.make_bridge()
+         for invalid in (-1, float("nan"), float("inf"), True, "0.5"):
