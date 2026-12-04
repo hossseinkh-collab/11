@@ -1,22 +1,21 @@
 # Source Mirror Status
 
-Updated: 2026-12-02
+Updated: 2026-12-04
 
 ## Confirmed
 
 - GitHub repository: `hossseinkh-collab/11`.
-- Authenticated primary account has push permission; this update is being committed to `main`.
-- Latest locally verified source package: v0.55.33.
-- Full suite on a clean extraction: **348 passed, 2 skipped, 91 subtests passed**; `compileall` passed.
-- Clean ZIP: 81 files, 181,548 bytes; ZIP integrity clean; no cache/bytecode.
-- ZIP SHA-256: `186d5ad5ac49354980c8bb6cd55687bb98d93231547d10601ecd77961acc585c`.
-- v0.55.33 source/test diff is committed as `patches/v0.55.33.patch`; patch SHA-256: `05645f504c7532593ed1704e441ed97b7d6a51c8934ea0e593442413796693e0`.
-- README, CHANGELOG, VERSION, installer version and release notes are synchronized to v0.55.33.
-- Latest Actions run #21 (2026-12-01) finished with conclusion success, but the source-presence guard skipped dependency installation, GUI smoke, pytest, compileall and Windows build smoke.
+- Primary GitHub connection has administrator/push permission.
+- Latest locally verified source package: v0.55.39.
+- Full suite on a clean extraction: **359 passed, 2 skipped, 91 subtests passed**; `compileall` passed.
+- Clean ZIP: 81 files; ZIP integrity clean; no cache/bytecode.
+- ZIP SHA-256: `f6b9e30108e2785b0c551193bf3b06e6bee4cd0f7bb55c9ad84ee0f718ee31df`.
+- Package archive is stored in the ChatGPT project Library; it is not a public GitHub release asset.
+- On 2026-12-04, `.github/workflows/windows-ci.yml` was changed to fail explicitly when `src/` or `tests/` is absent. This prevents a skipped QA run from being reported as a successful Windows QA run.
 
 ## Not yet completed
 
-The full `src/` and `tests/` source trees are still not mirrored in this repository. The committed patch is a reviewable source diff, not an integrated full source tree. The binary ZIP is archived in the project Library/development conversation, not uploaded as a public GitHub release asset. Windows executable and installer QA remain unverified.
+The complete `src/` and `tests/` source trees are still not mirrored in this repository. Existing patch artifacts are reviewable diffs, not an integrated complete source tree. Windows executable and installer QA remain unverified.
 
 ## Next step
 
