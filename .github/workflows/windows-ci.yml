@@ -12,23 +12,22 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Detect source availability
-        id: source
+      - name: Require complete application source
         shell: pwsh
         run: |
-          if ((Test-Path "src") -and (Test-Path "tests")) {
-            "available=true" >> $env:GITHUB_OUTPUT
-          } else {
-            "available=false" >> $env:GITHUB_OUTPUT
-            Write-Warning "Full application source/tests are not yet mirrored in this repository. QA steps will be skipped, not reported as passed."
+          $missing = @()
+          if (-not (Test-Path "src")) { $missing += "src/" }
+          if (-not (Test-Path "tests")) { $missing += "tests/" }
+          if ($missing.Count -gt 0) {
+            $message = "Windows QA cannot run: required source directories are missing: $($missing -join ', '). Mirror the complete application source and tests before treating CI as valid."
+            $message >> $env:GITHUB_STEP_SUMMARY
+            throw $message
           }
       - uses: actions/setup-python@v5
-        if: steps.source.outputs.available == 'true'
         with:
           python-version: "3.11"
           cache: pip
       - name: Install dependencies
-        if: steps.source.outputs.available == 'true'
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -37,24 +36,16 @@ jobs:
           if (Test-Path requirements-dubbing.txt) { pip install -r requirements-dubbing.txt }
           pip install PySide6 pytest
       - name: Install FFmpeg
-        if: steps.source.outputs.available == 'true'
         run: choco install ffmpeg --yes --no-progress
       - name: GUI smoke test (offscreen)
-        if: steps.source.outputs.available == 'true'
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q tests/test_pyside6_smoke.py
       - name: Full test suite
-        if: steps.source.outputs.available == 'true'
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
       - name: Compile
-        if: steps.source.outputs.available == 'true'
         run: python -m compileall -q .
       - name: Windows build smoke
-        if: steps.source.outputs.available == 'true'
-        run: .\build_windows.ps1
-      - name: Explicit source-mirror status
-        if: steps.source.outputs.available == 'false'
-        run: echo "Windows QA skipped because full source is absent from repository." >> $env:GITHUB_STEP_SUMMARY
+        run: .\\build_windows.ps1
