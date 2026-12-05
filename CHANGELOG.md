@@ -1,3 +1,11 @@
+## Development snapshot v0.55.41 (2026-12-05)
+- Timestamped dub PCM buffering now has a total queued-frame cap (default 120 seconds at the configured sample rate) in addition to the chunk-count cap. Single segments above the frame budget are rejected before unpacking.
+- Oldest-PTS chunks are evicted until both limits are satisfied. Partial rendering trims consumed prefixes immediately and releases their frame budget. The realtime timed mixer exposes the same configuration and queued-frame diagnostic.
+- Added regression tests for frame-budget eviction, oversized-segment rejection, partial-render trimming, validation and clearing.
+- Local clean ZIP: 81 files, integrity passed; SHA-256: 105f20385a06aec3e672270a6680bbb0cc2afb60009f6248d936c627db7bbb0d.
+- Validation: 364 passed, 2 skipped, 96 subtests; compileall passed. The two skips are PySide6 smoke tests because PySide6 is unavailable in the local environment.
+- No Windows build, physical audio-device, live IPTV, real-provider, or end-to-end A/V-sync test is claimed. Full src/ and tests/ mirror is still incomplete in this GitHub repository.
+
 ## Development snapshot v0.55.33 (2026-12-02)
 - Tightened `CapturePCMAdapter` source-channel validation: only actual integer values 1 (mono) and 2 (stereo) are accepted; bool, float, string, zero and unsupported channel counts are rejected.
 - Added regression coverage for invalid channel-count types.
