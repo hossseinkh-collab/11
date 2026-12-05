@@ -1,0 +1,180 @@
+--- a/src/dubbing/audio_mixer.py
++++ b/src/dubbing/audio_mixer.py
+@@ -250,14 +250,21 @@
+     Overlapping chunks are summed and saturated to int16. Expired chunks are
+     discarded after rendering, while future chunks remain queued.
+     """
+-    def __init__(self, sample_rate: int, *, max_queued_chunks: int = 256):
++    def __init__(self, sample_rate: int, *, max_queued_chunks: int = 256,
++                 max_queued_frames: int | None = None):
+         if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or sample_rate <= 0:
+             raise MixError("sample_rate must be a positive integer")
+         if isinstance(max_queued_chunks, bool) or not isinstance(max_queued_chunks, int) or max_queued_chunks <= 0:
+             raise MixError("max_queued_chunks must be a positive integer")
++        if max_queued_frames is None:
++            max_queued_frames = sample_rate * 120
++        if isinstance(max_queued_frames, bool) or not isinstance(max_queued_frames, int) or max_queued_frames <= 0:
++            raise MixError("max_queued_frames must be a positive integer")
+         self.sample_rate = sample_rate
+         self.max_queued_chunks = max_queued_chunks
++        self.max_queued_frames = max_queued_frames
+         self._chunks: list[tuple[int, tuple[int, ...]]] = []
++        self._queued_frames = 0
+         self._lock = threading.RLock()
+         self.dropped_chunks = 0
+ 
+@@ -266,24 +273,36 @@
+         with self._lock:
+             return len(self._chunks)
+ 
++    @property
++    def queued_frames(self) -> int:
++        with self._lock:
++            return self._queued_frames
++
+     def clear(self) -> None:
+         with self._lock:
+             self._chunks.clear()
++            self._queued_frames = 0
+ 
+     def push(self, source_pts: float, pcm: bytes) -> int:
+         if isinstance(source_pts, bool) or not isinstance(source_pts, (int, float)) or not math.isfinite(source_pts):
+             raise MixError("source_pts must be a finite number")
+         if not isinstance(pcm, bytes) or len(pcm) % 2:
+             raise MixError("dub PCM must be mono 16-bit frames")
+-        samples = struct.unpack("<" + "h" * (len(pcm) // 2), pcm) if pcm else ()
++        frame_count = len(pcm) // 2
++        if frame_count > self.max_queued_frames:
++            raise MixError("dub PCM segment exceeds max_queued_frames")
++        samples = struct.unpack("<" + "h" * frame_count, pcm) if pcm else ()
+         start = round(float(source_pts) * self.sample_rate)
+         with self._lock:
+             self._chunks.append((start, samples))
++            self._queued_frames += frame_count
+             self._chunks.sort(key=lambda item: item[0])
+-            while len(self._chunks) > self.max_queued_chunks:
+-                self._chunks.pop(0)
++            while (len(self._chunks) > self.max_queued_chunks
++                   or self._queued_frames > self.max_queued_frames):
++                _, dropped = self._chunks.pop(0)
++                self._queued_frames -= len(dropped)
+                 self.dropped_chunks += 1
+-        return len(samples)
++        return frame_count
+ 
+     def render(self, source_pts: float, frames: int) -> bytes:
+         if isinstance(source_pts, bool) or not isinstance(source_pts, (int, float)) or not math.isfinite(source_pts):
+@@ -295,20 +314,26 @@
+         out = [0] * frames
+         retained = []
+         with self._lock:
++            queued_frames = 0
+             for chunk_start, samples in self._chunks:
+                 chunk_end = chunk_start + len(samples)
+                 if chunk_end <= block_start:
+                     continue
+                 if chunk_start >= block_end:
+                     retained.append((chunk_start, samples))
++                    queued_frames += len(samples)
+                     continue
+                 overlap_start = max(block_start, chunk_start)
+                 overlap_end = min(block_end, chunk_end)
+                 for absolute in range(overlap_start, overlap_end):
+                     out[absolute - block_start] += samples[absolute - chunk_start]
+                 if chunk_end > block_end:
+-                    retained.append((chunk_start, samples))
++                    consumed = max(0, block_end - chunk_start)
++                    tail = samples[consumed:]
++                    retained.append((block_end, tail))
++                    queued_frames += len(tail)
+             self._chunks = retained
++            self._queued_frames = queued_frames
+         out = [max(-32768, min(32767, value)) for value in out]
+         return struct.pack("<" + "h" * frames, *out)
+ 
+@@ -325,11 +350,16 @@
+     """
+     def __init__(self, sample_rate: int, channels: int = 1,
+                  settings: MixSettings | None = None, *, discontinuity_ms: float = 500.0,
+-                 max_queued_chunks: int = 256):
++                 max_queued_chunks: int = 256,
++                 max_queued_frames: int | None = None):
+         if isinstance(discontinuity_ms, bool) or not isinstance(discontinuity_ms, (int, float)) or not math.isfinite(discontinuity_ms) or discontinuity_ms < 0:
+             raise MixError("discontinuity_ms must be a finite non-negative number")
+         self.sample_rate, self.channels = sample_rate, channels
+-        self._buffer = TimedPCMBuffer(sample_rate, max_queued_chunks=max_queued_chunks)
++        self._buffer = TimedPCMBuffer(
++            sample_rate,
++            max_queued_chunks=max_queued_chunks,
++            max_queued_frames=max_queued_frames,
++        )
+         self._mixer = RealtimePCMMixer(sample_rate, channels, settings)
+         self._lock = threading.RLock()
+         self._discontinuity_frames = round(discontinuity_ms * sample_rate / 1000.0)
+@@ -339,6 +369,10 @@
+     @property
+     def queued_chunks(self) -> int:
+         return self._buffer.queued_chunks
++
++    @property
++    def queued_frames(self) -> int:
++        return self._buffer.queued_frames
+ 
+     @property
+     def dropped_chunks(self) -> int:
+--- a/tests/test_audio_mixer.py
++++ b/tests/test_audio_mixer.py
+@@ -300,3 +300,53 @@
+         engine.queue_dub(0.001, b"\x02\x00")
+         self.assertEqual(engine.queued_chunks, 1)
+         self.assertEqual(engine.dropped_chunks, 1)
++
++
++class TimedPCMBufferFrameBudgetTests(unittest.TestCase):
++    @staticmethod
++    def pcm(*samples):
++        return struct.pack("<" + "h" * len(samples), *samples)
++
++    @staticmethod
++    def samples(payload):
++        return struct.unpack("<" + "h" * (len(payload) // 2), payload)
++
++    def test_total_frame_budget_evicts_oldest_chunks(self):
++        from src.dubbing.audio_mixer import TimedPCMBuffer
++        buffer = TimedPCMBuffer(1000, max_queued_chunks=10, max_queued_frames=5)
++        buffer.push(0.000, self.pcm(1, 2, 3))
++        buffer.push(0.003, self.pcm(4, 5, 6))
++        self.assertEqual(buffer.queued_chunks, 1)
++        self.assertEqual(buffer.queued_frames, 3)
++        self.assertEqual(buffer.dropped_chunks, 1)
++        self.assertEqual(self.samples(buffer.render(0.003, 3)), (4, 5, 6))
++        self.assertEqual(buffer.queued_frames, 0)
++
++    def test_single_segment_over_frame_budget_is_rejected(self):
++        from src.dubbing.audio_mixer import TimedPCMBuffer, MixError
++        buffer = TimedPCMBuffer(1000, max_queued_frames=2)
++        with self.assertRaises(MixError):
++            buffer.push(0, self.pcm(1, 2, 3))
++        self.assertEqual(buffer.queued_chunks, 0)
++        self.assertEqual(buffer.queued_frames, 0)
++
++    def test_partial_render_discards_consumed_prefix_and_releases_budget(self):
++        from src.dubbing.audio_mixer import TimedPCMBuffer
++        buffer = TimedPCMBuffer(1000, max_queued_frames=5)
++        buffer.push(0, self.pcm(1, 2, 3, 4, 5))
++        self.assertEqual(self.samples(buffer.render(0, 3)), (1, 2, 3))
++        self.assertEqual(buffer.queued_frames, 2)
++        buffer.push(0.005, self.pcm(6, 7))
++        self.assertEqual(buffer.queued_frames, 4)
++        self.assertEqual(self.samples(buffer.render(0.003, 4)), (4, 5, 6, 7))
++        self.assertEqual(buffer.queued_frames, 0)
++
++    def test_frame_budget_validation_and_clear(self):
++        from src.dubbing.audio_mixer import TimedPCMBuffer, MixError
++        for invalid in (0, -1, True, 1.5, "12"):
++            with self.subTest(value=invalid), self.assertRaises(MixError):
++                TimedPCMBuffer(1000, max_queued_frames=invalid)
++        buffer = TimedPCMBuffer(1000, max_queued_frames=8)
++        buffer.push(0, self.pcm(1, 2, 3))
++        buffer.clear()
++        self.assertEqual(buffer.queued_frames, 0)
