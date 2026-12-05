@@ -2,11 +2,11 @@
 
 Windows desktop prototype for lawful internet-TV playback and Persian live dubbing.
 
-## Latest locally verified package — v0.55.39 (2026-12-04)
+## Latest locally verified package — v0.55.41 (2026-12-05)
 
 - Clean ZIP: 81 files; ZIP integrity passed; no `__pycache__`, `.pytest_cache`, or `.pyc`.
-- SHA-256: `f6b9e30108e2785b0c551193bf3b06e6bee4cd0f7bb55c9ad84ee0f718ee31df`
-- Full test suite on a fresh extraction: **359 passed, 2 skipped, 91 subtests passed**.
+- SHA-256: `105f20385a06aec3e672270a6680bbb0cc2afb60009f6248d936c627db7bbb0d`
+- Full test suite on a fresh extraction: **364 passed, 2 skipped, 96 subtests passed**.
 - `python -m compileall -q main.py src scripts`: passed.
 - The ZIP is archived in the project Library; it is not published as a public GitHub binary asset.
 
@@ -20,6 +20,6 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 
 ## Validation limits
 
-No actual Windows executable/installer build, real PySide6 window run, physical audio-device playback, live IPTV playback, real Whisper/Piper/Gemini provider call, or renderer-level A/V synchronization has been verified for v0.55.39. Two Qt-dependent tests were skipped because PySide6 is unavailable in the local validation environment.
+v0.55.41 adds a bounded queued-frame budget to timestamped PCM buffering, rejects over-budget single segments and trims consumed prefixes during partial rendering. No actual Windows executable/installer build, real PySide6 window run, physical audio-device playback, live IPTV playback, real Whisper/Piper/Gemini provider call, or renderer-level A/V synchronization has been verified for v0.55.41. Two Qt-dependent tests were skipped because PySide6 is unavailable in the local validation environment.
 
 Only lawful streams; no DRM, authentication, or geoblock bypass.
