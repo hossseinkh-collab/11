@@ -8,7 +8,7 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 - SHA-256: `105f20385a06aec3e672270a6680bbb0cc2afb60009f6248d936c627db7bbb0d`
 - Full test suite on a fresh extraction: **364 passed, 2 skipped, 96 subtests passed**.
 - `python -m compileall -q main.py src scripts`: passed.
-- The ZIP is archived in the project Library; it is not published as a public GitHub binary asset.
+- The v0.55.41 ZIP is available as a conversation download; it is not published as a public GitHub binary asset.
 
 ## Source mirror status
 
