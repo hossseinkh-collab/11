@@ -20,6 +20,8 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 
 `.github/workflows/windows-ci.yml` requires both `src/` and `tests/` before proceeding. Since 2026-12-04, it fails explicitly when either directory is missing instead of skipping all QA steps and producing a misleading green result. After the complete source is mirrored, it installs Python, PySide6 and FFmpeg, runs the GUI smoke test, full pytest suite, compileall and Windows build smoke.
 
+The Windows QA workflow now also installs Inno Setup, compiles `packaging/LiveDubbing.iss`, verifies that a versioned installer EXE was produced, and retains the frozen app directory plus installer as a 14-day Actions artifact. These stages execute only after the required source mirror check, GUI smoke, full tests, compile and PyInstaller build succeed.
+
 ## Validation limits
 
 v0.55.41 adds a bounded queued-frame budget to timestamped PCM buffering, rejects over-budget single segments and trims consumed prefixes during partial rendering. No actual Windows executable/installer build, real PySide6 window run, physical audio-device playback, live IPTV playback, real Whisper/Piper/Gemini provider call, or renderer-level A/V synchronization has been verified for v0.55.41. Two Qt-dependent tests were skipped because PySide6 is unavailable in the local validation environment.
