@@ -1,0 +1,55 @@
+--- a/src/dubbing/audio_mixer.py
++++ b/src/dubbing/audio_mixer.py
+@@ -267,6 +267,7 @@
+         self._queued_frames = 0
+         self._lock = threading.RLock()
+         self.dropped_chunks = 0
++        self.dropped_frames = 0
+ 
+     @property
+     def queued_chunks(self) -> int:
+@@ -302,6 +303,7 @@
+                 _, dropped = self._chunks.pop(0)
+                 self._queued_frames -= len(dropped)
+                 self.dropped_chunks += 1
++                self.dropped_frames += len(dropped)
+         return frame_count
+ 
+     def render(self, source_pts: float, frames: int) -> bytes:
+@@ -378,6 +380,11 @@
+     def dropped_chunks(self) -> int:
+         return self._buffer.dropped_chunks
+ 
++    @property
++    def dropped_frames(self) -> int:
++        """Lifetime count of dubbed PCM frames evicted by queue limits."""
++        return self._buffer.dropped_frames
++
+     def reset(self) -> None:
+         with self._lock:
+             self._buffer.clear()
+--- a/tests/test_audio_mixer.py
++++ b/tests/test_audio_mixer.py
+@@ -268,6 +268,7 @@
+             buffer.push(i / 1000, struct.pack('<h', i + 1))
+         self.assertEqual(buffer.queued_chunks, 3)
+         self.assertEqual(buffer.dropped_chunks, 2)
++        self.assertEqual(buffer.dropped_frames, 2)
+         # Bounded policy removes earliest-PTS chunks; remaining timestamps are 2,3,4 ms.
+         self.assertEqual(struct.unpack('<hhh', buffer.render(0.002, 3)), (3, 4, 5))
+ 
+@@ -300,6 +301,7 @@
+         engine.queue_dub(0.001, b"\x02\x00")
+         self.assertEqual(engine.queued_chunks, 1)
+         self.assertEqual(engine.dropped_chunks, 1)
++        self.assertEqual(engine.dropped_frames, 1)
+ 
+ 
+ class TimedPCMBufferFrameBudgetTests(unittest.TestCase):
+@@ -319,6 +321,7 @@
+         self.assertEqual(buffer.queued_chunks, 1)
+         self.assertEqual(buffer.queued_frames, 3)
+         self.assertEqual(buffer.dropped_chunks, 1)
++        self.assertEqual(buffer.dropped_frames, 3)
+         self.assertEqual(self.samples(buffer.render(0.003, 3)), (4, 5, 6))
+         self.assertEqual(buffer.queued_frames, 0)
