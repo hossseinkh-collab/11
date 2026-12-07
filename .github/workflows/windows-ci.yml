@@ -49,3 +49,32 @@ jobs:
         run: python -m compileall -q .
       - name: Windows build smoke
         run: ./build_windows.ps1
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )
+            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) was not found." }
+          New-Item -ItemType Directory -Force -Path "installer-output" | Out-Null
+          & $iscc "/Oinstaller-output" "packaging/LiveDubbing.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+          $installer = Get-ChildItem "installer-output/LiveDubbing-Setup-*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "Installer EXE was not produced." }
+          "Installer created: $($installer.Name) ($($installer.Length) bytes)" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload Windows build and installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveDubbing-Windows-${{ github.sha }}
+          path: |
+            dist/LiveDubbing/
+            installer-output/LiveDubbing-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
