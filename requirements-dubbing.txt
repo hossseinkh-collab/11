@@ -1,0 +1,2 @@
+# Optional local ASR; choose CPU or CUDA PyTorch separately for your system
+faster-whisper>=1.0.0

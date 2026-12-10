@@ -1,3 +1,18 @@
+## v0.55.48 — fail-fast Windows build and source preflight
+
+- The Windows build script checks native exit codes after installing PyInstaller dependencies and running PyInstaller, then requires a non-empty `dist/LiveDubbing/LiveDubbing.exe` before reporting success.
+- Standardized the release workflow filename to `.github/workflows/windows-ci.yml`, matching the GitHub repository, and enabled pull-request runs.
+- The workflow preflights critical application, GUI, test, build and installer files before installing dependencies. Regression tests cover the build failure gates, artifact check and source preflight.
+- Local validation on a clean ZIP extraction: **373 passed, 3 skipped, 96 subtests**; `compileall` passed. Three skips are PySide6 runtime tests because package-index DNS prevented installation.
+- ZIP: 82 files, integrity passed, no cache/bytecode; SHA-256: 61ec6ba7bc50c7a494653b1dc6b2886a1c070a7e067f93be7574a203c3a06592. No Windows runner or installer execution is claimed locally.
+
+## v0.55.47 — exercise real MainWindow visibility in PySide6 tests
+
+- Added a PySide6 runtime regression test that shows the actual MainWindow, processes Qt events, verifies visibility and runs the shared smoke contract before confirming clean shutdown.
+- Windows QA explicitly checks native command exit codes after the PySide6 import, full pytest suite, MainWindow smoke and compileall, preventing a failed command from being masked by a later successful command in the same PowerShell step.
+- Updated VERSION, README validation snapshot and Inno Setup AppVersion together.
+- Local validation: 370 passed, 3 skipped, 96 subtests; targeted GUI/Workflow tests 14 passed, 3 skipped; compileall passed. PySide6 install failed due package-index DNS; Windows CI/build/installer were not run locally.
+
 ## Development snapshot v0.55.41 (2026-12-05)
 - Timestamped dub PCM buffering now has a total queued-frame cap (default 120 seconds at the configured sample rate) in addition to the chunk-count cap. Single segments above the frame budget are rejected before unpacking.
 - Oldest-PTS chunks are evicted until both limits are satisfied. Partial rendering trims consumed prefixes immediately and releases their frame budget. The realtime timed mixer exposes the same configuration and queued-frame diagnostic.

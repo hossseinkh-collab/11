@@ -1,0 +1,31 @@
+--- a/.github/workflows/windows-build.yml
++++ b/.github/workflows/windows-build.yml
+@@ -32,10 +32,14 @@
+           QT_QPA_PLATFORM: offscreen
+         run: |
+           python -c "import PySide6; print('PySide6', PySide6.__version__)"
++          if ($LASTEXITCODE -ne 0) { throw "PySide6 import check failed with exit code $LASTEXITCODE" }
+           New-Item -ItemType Directory -Force -Path test-results | Out-Null
+           python -m pytest -q --junitxml=test-results/windows-pytest.xml
++          if ($LASTEXITCODE -ne 0) { throw "Windows pytest suite failed with exit code $LASTEXITCODE" }
+           python main.py --smoke-test
++          if ($LASTEXITCODE -ne 0) { throw "MainWindow smoke test failed with exit code $LASTEXITCODE" }
+           python -m compileall -q main.py src scripts
++          if ($LASTEXITCODE -ne 0) { throw "Python compileall failed with exit code $LASTEXITCODE" }
+       - name: Preserve Windows test report
+         if: always()
+         uses: actions/upload-artifact@v4
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,11 @@
++## v0.55.47 — exercise real MainWindow visibility in PySide6 tests
++
++- Added a PySide6 runtime regression test that shows the actual MainWindow, processes Qt events, verifies visibility and runs the shared smoke contract before confirming clean shutdown.
++- The test runs in the existing GUI-enabled Windows CI test suite when PySide6 is installed; the separate main.py --smoke-test step remains in place for command-line and frozen-app smoke coverage.
++- Windows QA now explicitly checks $LASTEXITCODE after the PySide6 import, full pytest suite, MainWindow smoke command and compileall, so a failed native command cannot be masked by a later successful command in the same PowerShell step. Added a workflow regression test for these failure gates.
++- Updated VERSION, README validation snapshot and Inno Setup AppVersion together.
++- Local validation: Python 3.13.5, 370 passed, 3 skipped, 96 subtests; targeted GUI/Workflow 14 passed, 3 skipped; compileall passed. PySide6 package installation failed because package-index DNS resolution is unavailable; Windows CI/build/installer are not claimed as executed.
++
+ ## v0.55.46 — verify visible main window in GUI smoke test
+
+- Existing source diff is recorded in the patch file below.
