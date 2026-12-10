@@ -2,28 +2,27 @@
 
 Windows desktop prototype for lawful internet-TV playback and Persian live dubbing.
 
-## Latest locally verified package — v0.55.41 (2026-12-06)
+## Latest locally verified package — v0.55.47 (2026-12-10)
 
-- Clean ZIP: 81 files; ZIP integrity passed; no `__pycache__`, `.pytest_cache`, or `.pyc`.
-- Archive contents: 37 files under `src/`; 29 files under `tests/`.
-- SHA-256: `105f20385a06aec3e672270a6680bbb0cc2afb60009f6248d936c627db7bbb0d`
-- Full test suite on a fresh extraction: **364 passed, 2 skipped, 96 subtests passed**.
-- `python -m compileall -q main.py src scripts`: passed.
-- The v0.55.41 ZIP is available in the ChatGPT Library/conversation download; it is not published as a public GitHub binary asset.
-- See [CODEX_IMPORT_HANDOFF.md](CODEX_IMPORT_HANDOFF.md) for the exact procedure to mirror the archive's complete source into this repository.
+- Clean ZIP: 81 source, test, workflow and packaging files; ZIP integrity passed; no cache or bytecode artifacts.
+- SHA-256: `6b3459b6c58f5aec131945f13f846fc45f6d154706f19326ab05a57fa1843331`
+- Full local suite on the extracted source: **370 passed, 3 skipped, 96 subtests passed**; `compileall` passed (Python 3.13.5).
+- The three skips are PySide6 runtime tests. PySide6 installation could not complete because package-index DNS resolution failed in the local environment.
+- Patch for this release: `patches/v0.55.47-gui-ci.patch` (against the v0.55.46 source snapshot).
+- The full ZIP is retained in the ChatGPT Library at `/Live Dubbing/releases/live_dubbing_app_v0_55_47.zip`; it is not a public GitHub binary release asset.
 
 ## Source mirror status
 
-**The complete application source and test suite are not yet committed in this GitHub repository.** This repository currently contains release/development notes, patch artifacts and CI metadata, not the full `src/` and `tests/` trees. A handoff note has been committed, but it is not a source upload.
+**The complete `src/` and `tests/` trees are still not committed as individual files in this GitHub repository.** The current repository contains release/development notes, CI metadata and patch artifacts. The v0.55.47 change is pushed on branch `release/v0.55.47` as a patch and release metadata; it does not claim that the full source mirror is complete.
+
+The latest recorded GitHub Windows QA run before this release (run #43) failed at `Require complete application source`; Python setup, dependencies, GUI tests, full tests and packaging were skipped. Do not treat that run as a successful Windows validation.
 
 ## Windows QA workflow
 
-`.github/workflows/windows-ci.yml` requires both `src/` and `tests/` before proceeding. Since 2026-12-04, it fails explicitly when either directory is missing instead of skipping all QA steps and producing a misleading green result. After the complete source is mirrored, it installs Python, PySide6 and FFmpeg, runs the GUI smoke test, full pytest suite, compileall and Windows build smoke.
-
-The Windows QA workflow now also installs Inno Setup, compiles `packaging/LiveDubbing.iss`, verifies that a versioned installer EXE was produced, and retains the frozen app directory plus installer as a 14-day Actions artifact. These stages execute only after the required source mirror check, GUI smoke, full tests, compile and PyInstaller build succeed.
+`.github/workflows/windows-ci.yml` deliberately fails when `src/` or `tests/` are missing instead of skipping QA and producing a misleading green result. After the complete source tree is mirrored, it installs Python, PySide6 and FFmpeg, runs GUI smoke tests, the full pytest suite, compileall and Windows build/installer checks.
 
 ## Validation limits
 
-v0.55.41 adds a bounded queued-frame budget to timestamped PCM buffering, rejects over-budget single segments and trims consumed prefixes during partial rendering. No actual Windows executable/installer build, real PySide6 window run, physical audio-device playback, live IPTV playback, real Whisper/Piper/Gemini provider call, or renderer-level A/V synchronization has been verified for v0.55.41. Two Qt-dependent tests were skipped because PySide6 is unavailable in the local validation environment.
+No actual Windows EXE/Installer build, real PySide6 desktop execution, physical audio-device playback, live IPTV playback, real Piper/Whisper/Gemini provider call, or end-to-end A/V synchronization has been verified for v0.55.47.
 
 Only lawful streams; no DRM, authentication, or geoblock bypass.

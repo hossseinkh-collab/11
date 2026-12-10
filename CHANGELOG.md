@@ -1,3 +1,10 @@
+## v0.55.47 — exercise real MainWindow visibility in PySide6 tests
+
+- Added a PySide6 runtime regression test that shows the actual MainWindow, processes Qt events, verifies visibility and runs the shared smoke contract before confirming clean shutdown.
+- Windows QA explicitly checks native command exit codes after the PySide6 import, full pytest suite, MainWindow smoke and compileall, preventing a failed command from being masked by a later successful command in the same PowerShell step.
+- Updated VERSION, README validation snapshot and Inno Setup AppVersion together.
+- Local validation: 370 passed, 3 skipped, 96 subtests; targeted GUI/Workflow tests 14 passed, 3 skipped; compileall passed. PySide6 install failed due package-index DNS; Windows CI/build/installer were not run locally.
+
 ## Development snapshot v0.55.41 (2026-12-05)
 - Timestamped dub PCM buffering now has a total queued-frame cap (default 120 seconds at the configured sample rate) in addition to the chunk-count cap. Single segments above the frame budget are rejected before unpacking.
 - Oldest-PTS chunks are evicted until both limits are satisfied. Partial rendering trims consumed prefixes immediately and releases their frame budget. The realtime timed mixer exposes the same configuration and queued-frame diagnostic.
