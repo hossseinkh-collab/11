@@ -1,5 +1,5 @@
 #define AppName "Live Dubbing"
-#define AppVersion "0.55.47"
+#define AppVersion "0.55.48"
 #define AppPublisher "Live Dubbing Project"
 #define AppExeName "LiveDubbing.exe"
 

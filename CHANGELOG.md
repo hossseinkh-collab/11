@@ -1,3 +1,11 @@
+## v0.55.48 — fail-fast Windows build and source preflight
+
+- The Windows build script checks native exit codes after installing PyInstaller dependencies and running PyInstaller, then requires a non-empty `dist/LiveDubbing/LiveDubbing.exe` before reporting success.
+- Standardized the release workflow filename to `.github/workflows/windows-ci.yml`, matching the GitHub repository, and enabled pull-request runs.
+- The workflow preflights critical application, GUI, test, build and installer files before installing dependencies. Regression tests cover the build failure gates, artifact check and source preflight.
+- Local validation on a clean ZIP extraction: **373 passed, 3 skipped, 96 subtests**; `compileall` passed. Three skips are PySide6 runtime tests because package-index DNS prevented installation.
+- ZIP: 82 files, integrity passed, no cache/bytecode; SHA-256: 61ec6ba7bc50c7a494653b1dc6b2886a1c070a7e067f93be7574a203c3a06592. No Windows runner or installer execution is claimed locally.
+
 ## v0.55.47 — exercise real MainWindow visibility in PySide6 tests
 
 - Added a PySide6 runtime regression test that shows the actual MainWindow, processes Qt events, verifies visibility and runs the shared smoke contract before confirming clean shutdown.

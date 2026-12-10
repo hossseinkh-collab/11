@@ -1,80 +1,115 @@
-name: Windows QA
+name: Windows Desktop Build
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  windows-qa:
+  build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v4
       - name: Require complete application source
         shell: pwsh
         run: |
-          $missing = @()
-          if (-not (Test-Path "src")) { $missing += "src/" }
-          if (-not (Test-Path "tests")) { $missing += "tests/" }
+          $requiredPaths = @(
+            "main.py"
+            "src/ui/main_window.py"
+            "tests/test_pyside6_smoke.py"
+            "tests/test_windows_build_workflow.py"
+            "build_windows.ps1"
+            "packaging/LiveDubbing.iss"
+            "requirements-build.txt"
+            "requirements-test.txt"
+            "requirements-ui.txt"
+            "scripts/windows_smoke.ps1"
+          )
+          $missing = @($requiredPaths | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
           if ($missing.Count -gt 0) {
-            $message = "Windows QA cannot run: required source directories are missing: $($missing -join ', '). Mirror the complete application source and tests before treating CI as valid."
+            $message = "Windows QA cannot run: required application files are missing: $($missing -join ', '). Mirror the complete source snapshot before treating this workflow as valid."
             $message >> $env:GITHUB_STEP_SUMMARY
             throw $message
           }
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install dependencies
-        shell: pwsh
+          cache-dependency-path: requirements-build.txt
+      - name: Install FFmpeg test dependency
+        run: choco install ffmpeg --yes --no-progress
+      - name: Install test and GUI dependencies
         run: |
           python -m pip install --upgrade pip
-          if (Test-Path requirements-test.txt) { pip install -r requirements-test.txt }
-          if (Test-Path requirements-ui.txt) { pip install -r requirements-ui.txt }
-          if (Test-Path requirements-dubbing.txt) { pip install -r requirements-dubbing.txt }
-          pip install PySide6 pytest
-      - name: Install FFmpeg
-        run: choco install ffmpeg --yes --no-progress
-      - name: GUI smoke test (offscreen)
+          python -m pip install -r requirements-test.txt -r requirements-ui.txt
+      - name: Confirm PySide6 is present and run Windows QA suite
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q tests/test_pyside6_smoke.py
-      - name: Full test suite
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q
-      - name: Compile
-        run: python -m compileall -q .
-      - name: Windows build smoke
+        run: |
+          python -c "import PySide6; print('PySide6', PySide6.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "PySide6 import check failed with exit code $LASTEXITCODE" }
+          New-Item -ItemType Directory -Force -Path test-results | Out-Null
+          python -m pytest -q --junitxml=test-results/windows-pytest.xml
+          if ($LASTEXITCODE -ne 0) { throw "Windows pytest suite failed with exit code $LASTEXITCODE" }
+          python main.py --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "MainWindow smoke test failed with exit code $LASTEXITCODE" }
+          python -m compileall -q main.py src scripts tests
+          if ($LASTEXITCODE -ne 0) { throw "Python compileall failed with exit code $LASTEXITCODE" }
+      - name: Preserve Windows test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveDubbing-Windows-Test-Report-${{ github.sha }}
+          path: test-results/windows-pytest.xml
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Build Windows application
+        shell: pwsh
         run: ./build_windows.ps1
+      - name: Smoke test frozen application
+        shell: pwsh
+        run: ./scripts/windows_smoke.ps1 -Executable './dist/LiveDubbing/LiveDubbing.exe' -TimeoutSeconds 60
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
-      - name: Compile installer
+      - name: Compile Windows installer
         shell: pwsh
         run: |
-          $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
-          if (-not $iscc) {
-            $candidates = @(
-              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
-            )
-            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          }
-          if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) was not found." }
-          New-Item -ItemType Directory -Force -Path "installer-output" | Out-Null
-          & $iscc "/Oinstaller-output" "packaging/LiveDubbing.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
-          $installer = Get-ChildItem "installer-output/LiveDubbing-Setup-*.exe" -File | Select-Object -First 1
-          if (-not $installer) { throw "Installer EXE was not produced." }
-          "Installer created: $($installer.Name) ($($installer.Length) bytes)" >> $env:GITHUB_STEP_SUMMARY
-      - name: Upload Windows build and installer
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) { $iscc = Join-Path $env:ProgramFiles(x86) 'Inno Setup 6/ISCC.exe' }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after Inno Setup install' }
+          New-Item -ItemType Directory -Force -Path 'installer-output' | Out-Null
+          & $iscc 'packaging/LiveDubbing.iss'
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+      - name: Install and smoke-test installer package
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer-output -Filter 'LiveDubbing-Setup-*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'Installer output missing' }
+          $installDir = Join-Path $env:TEMP 'LiveDubbing-CI-Install'
+          $installProcess = Start-Process -FilePath $setup.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR=' + $installDir)) -Wait -PassThru
+          if ($installProcess.ExitCode -ne 0) { throw "Installer failed: $($installProcess.ExitCode)" }
+          $installedExe = Join-Path $installDir 'LiveDubbing.exe'
+          if (-not (Test-Path $installedExe)) { throw 'Installed executable not found' }
+          ./scripts/windows_smoke.ps1 -Executable $installedExe -TimeoutSeconds 60
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller missing' }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Uninstall failed: $($uninstallProcess.ExitCode)" }
+          if (Test-Path $installDir) { throw 'Install directory remains after uninstall' }
+      - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: LiveDubbing-Windows-${{ github.sha }}
           path: |
             dist/LiveDubbing/
-            installer-output/LiveDubbing-Setup-*.exe
+            installer-output/*.exe
           if-no-files-found: error
           retention-days: 14
