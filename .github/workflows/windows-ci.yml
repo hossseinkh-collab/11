@@ -82,6 +82,9 @@ def _executable_command(executable: str, arguments: list[str]) -> list[str]:
           $pipeline = $pipeline.Replace('self.assertGreater(p.stats.latest_translation_seconds, 0)', 'self.assertGreaterEqual(p.stats.latest_translation_seconds, 0.0)')
           [System.IO.File]::WriteAllText($pipelineTest, $pipeline, $utf8)
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.55.97" + $nl, $utf8)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.96"', '[string]$BundleVersion = "0.55.97"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
           $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.97"')
           [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
