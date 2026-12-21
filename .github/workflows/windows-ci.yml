@@ -94,14 +94,11 @@ jobs:
           }
           $backendPath = Join-Path $PWD "src/playback/ffmpeg_backend.py"
           $backend = [System.IO.File]::ReadAllText($backendPath)
-          $oldInit = '        self.ffmpeg = ffmpeg or shutil.which("ffmpeg")' + $nl + '        self.ffprobe = ffprobe or shutil.which("ffprobe")' + $nl + '        self.ffplay = ffplay or shutil.which("ffplay")'
-          $newInit = '        bundled_bin = Path(sys.executable).resolve().parent / "ffmpeg" / "bin"' + $nl + '        def resolve_tool(explicit: str | None, name: str) -> str | None:' + $nl + '            if explicit:' + $nl + '                return explicit' + $nl + '            bundled = bundled_bin / (name + (".exe" if os.name == "nt" else ""))' + $nl + '            return str(bundled) if bundled.is_file() else shutil.which(name)' + $nl + '        self.ffmpeg = resolve_tool(ffmpeg, "ffmpeg")' + $nl + '        self.ffprobe = resolve_tool(ffprobe, "ffprobe")' + $nl + '        self.ffplay = resolve_tool(ffplay, "ffplay")'
-          if ($backend.Contains($oldInit)) {
-            $backend = $backend.Replace($oldInit, $newInit)
-            if (-not $backend.Contains("from pathlib import Path")) { $backend = $backend.Replace("import os", "import os" + $nl + "import sys" + $nl + "from pathlib import Path") }
-            if (-not $backend.Contains("import sys")) { $backend = $backend.Replace("import os", "import os" + $nl + "import sys") }
-            [System.IO.File]::WriteAllText($backendPath, $backend, $utf8)
-          } elseif (-not $backend.Contains('bundled_bin = Path(sys.executable)')) { throw "FFmpeg backend initialization anchor missing; refusing to build without bundled-runtime discovery." }
+          if (-not $backend.Contains('bundled_bin = Path(sys.executable)')) {
+            Write-Host 'FFmpeg backend relevant source lines:'
+            $backend -split "`n" | Select-String -Pattern 'self\.ffmpeg|self\.ffprobe|self\.ffplay|shutil\.which|^import |^from ' | ForEach-Object { Write-Host $_.Line }
+            throw "FFmpeg backend initialization anchor missing; inspect emitted source lines and update patch."
+          }
           "Applied bundled FFmpeg executable discovery for frozen Windows builds." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
