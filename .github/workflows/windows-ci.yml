@@ -48,7 +48,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -79,8 +78,8 @@ jobs:
           $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
           if (-not $iscc) {
             $candidates = @(
-              "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe",
-              "${env:ProgramFiles}\\Inno Setup 6\\ISCC.exe"
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
             )
             $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
