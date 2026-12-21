@@ -95,9 +95,23 @@ jobs:
           $backendPath = Join-Path $PWD "src/playback/ffmpeg_backend.py"
           $backend = [System.IO.File]::ReadAllText($backendPath)
           if (-not $backend.Contains('bundled_bin = Path(sys.executable)')) {
-            Write-Host 'FFmpeg backend relevant source lines:'
-            $backend -split "`n" | Select-String -Pattern 'self\.ffmpeg|self\.ffprobe|self\.ffplay|shutil\.which|^import |^from ' | ForEach-Object { Write-Host $_.Line }
-            throw "FFmpeg backend initialization anchor missing; inspect emitted source lines and update patch."
+            if (-not $backend.Contains('import sys')) { $backend = $backend.Replace('import os', ('import os' + [Environment]::NewLine + 'import sys')) }
+            if (-not $backend.Contains('from pathlib import Path')) { $backend = $backend.Replace('import sys', ('import sys' + [Environment]::NewLine + 'from pathlib import Path')) }
+            $pattern = '(?m)^        self\.ffmpeg = ffmpeg or shutil\.which\("ffmpeg"\)\r?\n        self\.ffprobe = ffprobe or shutil\.which\("ffprobe"\)\r?\n        self\.ffplay = ffplay or shutil\.which\("ffplay"\)'
+            $replacement = @'
+        bundled_bin = Path(sys.executable).resolve().parent / "ffmpeg" / "bin"
+        def resolve_tool(explicit: str | None, name: str) -> str | None:
+            if explicit:
+                return explicit
+            bundled = bundled_bin / (name + (".exe" if os.name == "nt" else ""))
+            return str(bundled) if bundled.is_file() else shutil.which(name)
+        self.ffmpeg = resolve_tool(ffmpeg, "ffmpeg")
+        self.ffprobe = resolve_tool(ffprobe, "ffprobe")
+        self.ffplay = resolve_tool(ffplay, "ffplay")
+'@
+            $updated = [regex]::Replace($backend, $pattern, $replacement.TrimEnd(), 1)
+            if ($updated -eq $backend) { throw 'FFmpeg executable assignments did not match expected source; no build attempted.' }
+            [System.IO.File]::WriteAllText($backendPath, $updated, $utf8)
           }
           "Applied bundled FFmpeg executable discovery for frozen Windows builds." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
