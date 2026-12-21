@@ -1,3 +1,9 @@
+## v0.55.96 patch (2026-12-21)
+- Added a capture-session epoch guard at the PCM bridge boundary. Converted capture blocks pass their originating session ID to `submit_original`; the bridge rejects stale blocks under its mixer/FIFO lock after a seek or reconnect reset.
+- Added regression tests for stale submissions and the conversion-to-submission reset race.
+- Local validation on the v0.55.95 source archive: 478 passed, 3 skipped, 139 subtests passed; compileall passed.
+- This is an incremental patch; it does not mean the repository's older full-source baseline has been replaced or that Windows/live IPTV validation has passed.
+
 ## Development snapshot v0.55.41 (2026-12-05)
 - Timestamped dub PCM buffering now has a total queued-frame cap (default 120 seconds at the configured sample rate) in addition to the chunk-count cap. Single segments above the frame budget are rejected before unpacking.
 - Oldest-PTS chunks are evicted until both limits are satisfied. Partial rendering trims consumed prefixes immediately and releases their frame budget. The realtime timed mixer exposes the same configuration and queued-frame diagnostic.
