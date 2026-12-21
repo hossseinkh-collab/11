@@ -120,6 +120,7 @@ jobs:
             README.md
             CHANGELOG.md
             VERSION
+            .github/workflows/windows-ci.yml
           if-no-files-found: warn
           retention-days: 14
       - name: Require complete application source
