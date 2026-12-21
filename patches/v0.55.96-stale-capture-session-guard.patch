@@ -1,0 +1,87 @@
+--- a/src/dubbing/pcm_playback_bridge.py
++++ b/src/dubbing/pcm_playback_bridge.py
+@@ -91,15 +91,25 @@
+             raise ValueError(f"capture sample rate {sample_rate} does not match mixer/output {self.buffer.sample_rate}")
+         return self.submit_original(source_pts, pcm)
+ 
+-    def submit_original(self, source_pts: float, pcm: bytes) -> int:
++    def submit_original(self, source_pts: float, pcm: bytes, *,
++                        expected_session_id: int | None = None) -> int:
+         """Mix one source block and append it to the device FIFO.
+ 
+-        Returns frames accepted by the FIFO (capacity may drop older frames).
++        When ``expected_session_id`` is supplied, stale capture work from an
++        earlier seek/reconnect epoch is rejected while holding the same lock
++        that protects mixer/FIFO mutation. Returns frames accepted by the FIFO.
+         Invalid input is rejected before mixer state is advanced.
+         """
+         if not isinstance(pcm, bytes) or len(pcm) % self.frame_bytes:
+             raise ValueError("original PCM must contain complete frames")
++        if expected_session_id is not None and (
++                isinstance(expected_session_id, bool) or
++                not isinstance(expected_session_id, int) or expected_session_id < 0):
++            raise ValueError("expected_session_id must be a non-negative integer")
+         with self._lock:
++            if (expected_session_id is not None and
++                    expected_session_id != self._session_id):
++                return 0
+             mixed = self.mixer.process_original(source_pts, pcm)
+             if not isinstance(mixed, bytes) or len(mixed) % self.frame_bytes:
+                 raise RuntimeError("mixer returned malformed PCM frame data")
+@@ -307,4 +317,6 @@
+             self._filter_delay_seconds = filter_delay_seconds
+         if not converted_pcm:
+             return 0
+-        return self.bridge.submit_original(source_pts - filter_delay_seconds, converted_pcm)
++        return self.bridge.submit_original(
++            source_pts - filter_delay_seconds, converted_pcm,
++            expected_session_id=session_id)
+--- a/tests/test_pcm_playback_bridge.py
++++ b/tests/test_pcm_playback_bridge.py
+@@ -186,9 +186,9 @@
+         observed = []
+         original_submit = bridge.submit_original
+ 
+-        def capture_pts(pts, pcm):
++        def capture_pts(pts, pcm, *, expected_session_id=None):
+             observed.append(pts)
+-            return original_submit(pts, pcm)
++            return original_submit(pts, pcm, expected_session_id=expected_session_id)
+ 
+         bridge.submit_original = capture_pts
+         source_pts = 12.5
+@@ -297,5 +297,35 @@
+         with self.assertRaises(ValueError):
+             PCMPlaybackBridge(mixer, fifo)
+ 
++    def test_stale_capture_submission_is_rejected_after_session_reset(self):
++        bridge, mixer, fifo = self.make_bridge()
++        stale_session = bridge.stats.session_id
++        bridge.start_session(clear_output=True)
++
++        accepted = bridge.submit_original(
++            0.0, b"\x01\x00" * 4,
++            expected_session_id=stale_session)
++
++        self.assertEqual(accepted, 0)
++        self.assertEqual(fifo.buffered_frames, 0)
++        self.assertEqual(bridge.stats.submitted_frames, 0)
++
++    def test_capture_adapter_does_not_submit_if_session_changes_after_conversion(self):
++        bridge, mixer, fifo = self.make_bridge(rate=16000)
++        adapter = CapturePCMAdapter(bridge)
++        original_submit = bridge.submit_original
++
++        def reset_before_submit(source_pts, pcm, *, expected_session_id=None):
++            bridge.start_session(clear_output=True)
++            return original_submit(source_pts, pcm,
++                                    expected_session_id=expected_session_id)
++
++        bridge.submit_original = reset_before_submit
++        accepted = adapter(b"\x01\x00" * 8, 0.0, 16000)
++
++        self.assertEqual(accepted, 0)
++        self.assertEqual(fifo.buffered_frames, 0)
++
+ if __name__ == "__main__":
+     unittest.main()
