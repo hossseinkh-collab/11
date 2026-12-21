@@ -144,12 +144,23 @@ jobs:
       - name: Compile Windows installer
         shell: pwsh
         run: |
-          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-          if (-not $iscc) { $iscc = Join-Path $env:ProgramFiles(x86) 'Inno Setup 6/ISCC.exe' }
-          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after Inno Setup install' }
+          $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $iscc = if ($command) { $command.Source } else { $null }
+          if (-not $iscc) {
+            $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+            $candidates = @(
+              (Join-Path $programFilesX86 'Inno Setup 6/ISCC.exe'),
+              (Join-Path $env:ProgramFiles 'Inno Setup 6/ISCC.exe')
+            )
+            $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw 'ISCC.exe not found; checked PATH and both Program Files locations.' }
           New-Item -ItemType Directory -Force -Path 'installer-output' | Out-Null
           & $iscc 'packaging/LiveDubbing.iss'
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+          $installer = Get-ChildItem installer-output -Filter 'LiveDubbing-Setup-*.exe' -File | Select-Object -First 1
+          if (-not $installer -or $installer.Length -le 0) { throw 'A non-empty versioned installer EXE was not produced.' }
+          "Installer created: $($installer.Name) ($($installer.Length) bytes)" >> $env:GITHUB_STEP_SUMMARY
       - name: Install and smoke-test installer package
         shell: pwsh
         run: |
