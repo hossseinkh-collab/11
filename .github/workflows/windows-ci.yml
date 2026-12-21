@@ -107,6 +107,42 @@ jobs:
           cache-dependency-path: requirements-build.txt
       - name: Install FFmpeg test dependency
         run: choco install ffmpeg --yes --no-progress
+      - name: Stage licensed FFmpeg runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packageRoot = Join-Path $env:ProgramData 'chocolatey/lib/ffmpeg'
+          $bins = @{}
+          foreach ($name in @('ffmpeg.exe','ffprobe.exe','ffplay.exe')) {
+            $found = Get-ChildItem -LiteralPath $packageRoot -Filter $name -File -Recurse |
+              Where-Object { $_.FullName -match '[\\/]bin[\\/]' } |
+              Select-Object -First 1
+            if (-not $found) { throw "FFmpeg package is missing $name under $packageRoot" }
+            $bins[$name] = $found.FullName
+          }
+          $vendorBin = Join-Path $PWD 'vendor/ffmpeg/bin'
+          New-Item -ItemType Directory -Force -Path $vendorBin | Out-Null
+          foreach ($name in $bins.Keys) { Copy-Item -LiteralPath $bins[$name] -Destination (Join-Path $vendorBin $name) -Force }
+          $licenseDir = Join-Path $PWD 'vendor/ffmpeg/licenses'
+          New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+          $licenseFiles = @(Get-ChildItem -LiteralPath $packageRoot -File -Recurse |
+            Where-Object { $_.Name -match '^(LICENSE|COPYING)(\\.|$|[-_])' })
+          if ($licenseFiles.Count -eq 0) { throw 'FFmpeg license notices were not found; refusing to bundle undocumented binaries.' }
+          foreach ($file in $licenseFiles) { Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $licenseDir $file.Name) -Force }
+          $version = (& (Join-Path $vendorBin 'ffmpeg.exe') -version | Select-Object -First 1)
+          if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Bundled ffmpeg.exe failed its version check.' }
+          & (Join-Path $vendorBin 'ffprobe.exe') -version | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled ffprobe.exe failed its version check.' }
+          & (Join-Path $vendorBin 'ffplay.exe') -version | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled ffplay.exe failed its version check.' }
+          @(
+            'Bundled FFmpeg runtime'
+            $version
+            'License notices are in vendor/ffmpeg/licenses.'
+            'FFmpeg project: https://ffmpeg.org/'
+            'Binary package supplied by the Chocolatey FFmpeg package on the GitHub Actions runner.'
+          ) | Set-Content -Encoding UTF8 (Join-Path $PWD 'vendor/ffmpeg/FFMPEG-BUNDLE-NOTICE.txt')
+          "Staged FFmpeg runtime: $version" >> $env:GITHUB_STEP_SUMMARY
       - name: Install test and GUI dependencies
         run: |
           python -m pip install --upgrade pip
