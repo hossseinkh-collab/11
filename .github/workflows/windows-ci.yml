@@ -104,6 +104,24 @@ jobs:
             [System.IO.File]::WriteAllText($backendPath, $updated, $utf8)
           }
           "Applied bundled FFmpeg executable discovery for frozen Windows builds." >> $env:GITHUB_STEP_SUMMARY
+      - name: Export reconstructed source for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveDubbing-Reconstructed-Source-${{ github.sha }}
+          path: |
+            main.py
+            src/
+            tests/
+            scripts/
+            packaging/
+            requirements*.txt
+            build_windows.ps1
+            README.md
+            CHANGELOG.md
+            VERSION
+          if-no-files-found: warn
+          retention-days: 14
       - name: Require complete application source
         shell: pwsh
         run: |
