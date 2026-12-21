@@ -34,6 +34,14 @@ jobs:
             Where-Object { $_.Name -ne ".github" } |
             ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $PWD -Recurse -Force }
           "Restored verified v0.55.96 source archive ($($bytes.Length) bytes, SHA-256 $actual)." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.55.97 source update
+        shell: pwsh
+        run: |
+          git apply --check patches/v0.55.97-windows-smoke-cleanup.patch
+          if ($LASTEXITCODE -ne 0) { throw "Source update patch preflight failed." }
+          git apply patches/v0.55.97-windows-smoke-cleanup.patch
+          if ($LASTEXITCODE -ne 0) { throw "Source update patch failed." }
+          "Applied v0.55.97 Windows smoke-test cleanup patch." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
         run: |
