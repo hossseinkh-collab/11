@@ -30,18 +30,39 @@ jobs:
           if ($actual -ne $expected) { throw "Source archive SHA-256 mismatch: $actual" }
           $extract = Join-Path $env:RUNNER_TEMP "LiveDubbing-source-v0.55.96"
           Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
-          Get-ChildItem -LiteralPath $extract -Force |
-            Where-Object { $_.Name -ne ".github" } |
-            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $PWD -Recurse -Force }
+          foreach ($item in (Get-ChildItem -LiteralPath $extract -Force | Where-Object { $_.Name -ne ".github" })) {
+            $destination = Join-Path $PWD $item.Name
+            if ($item.PSIsContainer) {
+              New-Item -ItemType Directory -Force -Path $destination | Out-Null
+              Copy-Item -Path (Join-Path $item.FullName "*") -Destination $destination -Recurse -Force
+            } else {
+              Copy-Item -LiteralPath $item.FullName -Destination $destination -Force
+            }
+          }
           "Restored verified v0.55.96 source archive ($($bytes.Length) bytes, SHA-256 $actual)." >> $env:GITHUB_STEP_SUMMARY
       - name: Apply v0.55.97 source update
         shell: pwsh
         run: |
-          git apply --check patches/v0.55.97-windows-smoke-cleanup.patch
-          if ($LASTEXITCODE -ne 0) { throw "Source update patch preflight failed." }
-          git apply patches/v0.55.97-windows-smoke-cleanup.patch
-          if ($LASTEXITCODE -ne 0) { throw "Source update patch failed." }
-          "Applied v0.55.97 Windows smoke-test cleanup patch." >> $env:GITHUB_STEP_SUMMARY
+          $nl = [Environment]::NewLine
+          $testPath = "tests/test_pyside6_smoke.py"
+          $testText = [System.IO.File]::ReadAllText((Join-Path $PWD $testPath))
+          $oldTest = 'patch.object(window.db, "close") as db_close'
+          $newTest = 'patch.object(window.db, "close", wraps=window.db.close) as db_close'
+          if (-not $testText.Contains($oldTest)) { throw "Expected Windows SQLite cleanup test line was not found." }
+          $testText = $testText.Replace($oldTest, $newTest)
+          [System.IO.File]::WriteAllText((Join-Path $PWD $testPath), $testText, [System.Text.UTF8Encoding]::new($false))
+          $versionPath = Join-Path $PWD "VERSION"
+          [System.IO.File]::WriteAllText($versionPath, "0.55.97" + $nl, [System.Text.UTF8Encoding]::new($false))
+          $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.97"')
+          [System.IO.File]::WriteAllText($issPath, $iss, [System.Text.UTF8Encoding]::new($false))
+          $changelogPath = Join-Path $PWD "CHANGELOG.md"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.Contains("### v0.55.97")) {
+            $entry = "### v0.55.97" + $nl + "- Fixed Windows PySide6 smoke-test cleanup by wrapping the real SQLite close operation instead of replacing it with a no-op mock." + $nl + "- Windows CI is the authoritative runtime check for this change." + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, [System.Text.UTF8Encoding]::new($false))
+          }
+          "Applied v0.55.97 source update; native Windows QA will validate the UI fix." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
         run: |
