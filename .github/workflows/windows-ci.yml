@@ -12,6 +12,28 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Restore application source from text shards
+        shell: pwsh
+        run: |
+          $shardDir = "source-bundles/encoded-v0.55.96"
+          $parts = @(Get-ChildItem -LiteralPath $shardDir -Filter "part*.b64" -File | Sort-Object Name)
+          if ($parts.Count -ne 26) { throw "Expected 26 encoded source shards, found $($parts.Count)." }
+          $builder = [System.Text.StringBuilder]::new()
+          foreach ($part in $parts) {
+            [void]$builder.Append([System.IO.File]::ReadAllText($part.FullName))
+          }
+          $bytes = [Convert]::FromBase64String($builder.ToString())
+          $archive = Join-Path $env:RUNNER_TEMP "LiveDubbing-source-v0.55.96.zip"
+          [System.IO.File]::WriteAllBytes($archive, $bytes)
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "f5eace0500b2304459ac91833f1019055980e48964b2b760f08321af65496464"
+          if ($actual -ne $expected) { throw "Source archive SHA-256 mismatch: $actual" }
+          $extract = Join-Path $env:RUNNER_TEMP "LiveDubbing-source-v0.55.96"
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          Get-ChildItem -LiteralPath $extract -Force |
+            Where-Object { $_.Name -ne ".github" } |
+            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $PWD -Recurse -Force }
+          "Restored verified v0.55.96 source archive ($($bytes.Length) bytes, SHA-256 $actual)." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
         run: |
@@ -19,7 +41,7 @@ jobs:
           if (-not (Test-Path "src")) { $missing += "src/" }
           if (-not (Test-Path "tests")) { $missing += "tests/" }
           if ($missing.Count -gt 0) {
-            $message = "Windows QA cannot run: required source directories are missing: $($missing -join ', '). Mirror the complete application source and tests before treating CI as valid."
+            $message = "Windows QA cannot run: required source directories are missing: $($missing -join ', ')."
             $message >> $env:GITHUB_STEP_SUMMARY
             throw $message
           }
@@ -57,8 +79,8 @@ jobs:
           $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
           if (-not $iscc) {
             $candidates = @(
-              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+              "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe",
+              "${env:ProgramFiles}\\Inno Setup 6\\ISCC.exe"
             )
             $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
