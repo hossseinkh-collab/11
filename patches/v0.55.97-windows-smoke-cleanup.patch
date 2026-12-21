@@ -1,0 +1,79 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f1f4dc2..a12c7a2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++### v0.55.97
++- Fixed the Windows PySide6 smoke-test cleanup: the close-path assertion now wraps the real SQLite close operation instead of replacing it with a no-op mock, preventing a locked temporary database file on Windows.
++- Verified that the UI smoke test still asserts shutdown refusal/retry behavior while allowing deterministic cleanup.
++- Windows CI is the authoritative runtime check for this change; no local Windows claim is made.
++
+ ### v0.55.96
+ - Prevented a capture/reset race at the PCM bridge boundary: converted capture blocks now include their originating session ID, and the bridge rejects stale blocks atomically before touching mixer/FIFO state.
+ - Added regression coverage for stale submissions and a session reset occurring between conversion and submission.
+diff --git a/README.md b/README.md
+index 9ca041f..6151a18 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-**Version: 0.55.96** — Capture PCM blocks now carry their originating playback-session ID through conversion; a block is rejected atomically if a seek/reconnect reset occurs before FIFO submission. Regression tests cover the stale-session race.
++**Version: 0.55.97** — Windows UI smoke-test cleanup now closes its SQLite connection while retaining assertions for failed-then-successful session shutdown. The v0.55.96 capture-session guard remains included.
+ 
+ 
+ **Previous release (0.55.88):** Empty original-capture PCM blocks became true no-ops; they no longer advance the source clock or expire queued dubbed speech.
+@@ -89,9 +89,9 @@ This percentage is a planning estimate, not a measured code-coverage or test-suc
+ 
+ **Version: 0.52.42** — FFmpeg capture records child-process exit codes; ingest now distinguishes unexpected EOF, clean exit, and non-zero decoder failure without exposing source URLs. Non-zero exit sets an actionable capture error for reconnect diagnostics. Regression tests cover retained exit codes and clean/error EOF reporting. **Version: 0.52.41** — Initial FFmpeg capture startup failures now use the configured bounded reconnect policy instead of terminating immediately; startup retry success and retry exhaustion have regression coverage. **Version: 0.52.40** — Live ingest lifecycle is serialized and prevents a restart while prior reader/worker threads remain active after timed-out shutdown; stop timeouts are validated. Regression tests cover a blocked ASR worker and invalid timeouts. **Version: 0.52.39** — FFmpeg capture shutdown now escalates terminate to kill after a bounded wait, closes pipes and joins its stderr reader; startup failures are reported consistently and capture lifecycle is serialized. Added tests for hung-process escalation and startup errors. **Version: 0.52.38** — FFplay lifecycle operations are serialized across concurrent start/stop calls, so a replacement playback process cannot spawn while its predecessor is still shutting down. Added a concurrency regression test. **Version: 0.52.37** — Reconnect now emits a diagnostic if accepted dubbing tasks fail to drain within the two-second grace window before the pipeline invalidates stale speech. Drain timeout arguments are validated and covered by a deterministic regression test. **Version: 0.52.36** — Windows GUI smoke launches use a 60-second timeout, capture diagnostics, and terminate hangs; installer/uninstaller return codes are checked explicitly. **Version: 0.52.35** — Windows CI now validates the frozen GUI and installer lifecycle (build, install, smoke-launch, uninstall) before publishing artifacts. The executable has a credential-free --smoke-test mode and pure unit coverage for expected widgets and idle controls. **Version: 0.52.34** — Gemini response parsing joins all text parts and handles missing/blocked candidates with safer diagnostics and mocked tests. **Version: 0.52.33** — Speech Stop serializes process termination, epoch invalidation, and launch to prevent audio starting after Stop. **Version: 0.52.32** — Timeline drift updates preserve mapped-clock continuity.
+ 
+-### Validation snapshot (v0.55.96)
++### Validation snapshot (v0.55.97)
+ - Regression tests: stale capture submissions are rejected after a session reset, including a reset between conversion and FIFO submission.
+-- Full pytest suite: 478 passed, 3 skipped, 139 subtests passed.
++- Local Python 3.13 validation: 475 passed, 6 skipped, 139 subtests passed; PySide6 is unavailable locally, so native GUI tests are delegated to Windows CI.
+ - `python -m compileall -q main.py src scripts` passed.
+ - Native PySide6/device and Windows execution remain unverified in this environment; hosted Windows CI is the required next validation step.
+ - Native PySide6/device and Windows execution remain unverified in this environment; hosted Windows CI is the required next validation step.
+diff --git a/VERSION b/VERSION
+index a1ea321..cd74b6e 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.55.96
++0.55.97
+diff --git a/packaging/LiveDubbing.iss b/packaging/LiveDubbing.iss
+index abffc0b..71aa722 100644
+--- a/packaging/LiveDubbing.iss
++++ b/packaging/LiveDubbing.iss
+@@ -1,5 +1,5 @@
+ #define AppName "Live Dubbing"
+-#define AppVersion "0.55.96"
++#define AppVersion "0.55.97"
+ #define AppPublisher "Live Dubbing Project"
+ #define AppExeName "LiveDubbing.exe"
+ 
+diff --git a/scripts/restore_source_bundle.ps1 b/scripts/restore_source_bundle.ps1
+index 0aeda2c..c9fb4ea 100644
+--- a/scripts/restore_source_bundle.ps1
++++ b/scripts/restore_source_bundle.ps1
+@@ -1,7 +1,7 @@
+ [CmdletBinding()]
+ param(
+     [string]$RepositoryRoot = (Get-Location).Path,
+-    [string]$BundleVersion = "0.55.96"
++    [string]$BundleVersion = "0.55.97"
+ )
+ 
+ $ErrorActionPreference = "Stop"
+diff --git a/tests/test_pyside6_smoke.py b/tests/test_pyside6_smoke.py
+index ade9491..414b9ab 100644
+--- a/tests/test_pyside6_smoke.py
++++ b/tests/test_pyside6_smoke.py
+@@ -52,7 +52,7 @@ class PySide6MainWindowSmokeTests(unittest.TestCase):
+             window = MainWindow(db_path=os.path.join(tmp, "close.sqlite"))
+             with patch.object(window.media_session, "stop", side_effect=[False, True]) as stop_mock, \
+                  patch.object(window.player, "stop") as player_stop, \
+-                 patch.object(window.db, "close") as db_close, \
++                 patch.object(window.db, "close", wraps=window.db.close) as db_close, \
+                  patch("src.ui.main_window.QMessageBox.warning") as warning:
+                 # Failed stop must veto close and leave the timer/resources intact.
+                 self.assertFalse(window.close())
