@@ -129,12 +129,16 @@ jobs:
             Where-Object { $_.Name -match '^(LICENSE|COPYING)(\\.|$|[-_])' })
           if ($licenseFiles.Count -eq 0) { throw 'FFmpeg license notices were not found; refusing to bundle undocumented binaries.' }
           foreach ($file in $licenseFiles) { Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $licenseDir $file.Name) -Force }
-          $version = (& (Join-Path $vendorBin 'ffmpeg.exe') -version | Select-Object -First 1)
-          if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'Bundled ffmpeg.exe failed its version check.' }
-          & (Join-Path $vendorBin 'ffprobe.exe') -version | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw 'Bundled ffprobe.exe failed its version check.' }
-          & (Join-Path $vendorBin 'ffplay.exe') -version | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw 'Bundled ffplay.exe failed its version check.' }
+          $ffmpegOutput = @(& (Join-Path $vendorBin 'ffmpeg.exe') -version 2>&1)
+          $ffmpegExit = $LASTEXITCODE
+          $version = $ffmpegOutput | Select-Object -First 1
+          if ($ffmpegExit -ne 0 -or -not $version) { throw "Bundled ffmpeg.exe failed its version check (exit $ffmpegExit)." }
+          & (Join-Path $vendorBin 'ffprobe.exe') -version *> $null
+          $ffprobeExit = $LASTEXITCODE
+          if ($ffprobeExit -ne 0) { throw "Bundled ffprobe.exe failed its version check (exit $ffprobeExit)." }
+          & (Join-Path $vendorBin 'ffplay.exe') -version *> $null
+          $ffplayExit = $LASTEXITCODE
+          if ($ffplayExit -ne 0) { throw "Bundled ffplay.exe failed its version check (exit $ffplayExit)." }
           @(
             'Bundled FFmpeg runtime'
             $version
