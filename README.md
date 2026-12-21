@@ -1,5 +1,14 @@
 # Live Dubbing
 
+## Latest verified code delta — v0.55.96
+
+- Added `patches/v0.55.96-stale-capture-session-guard.patch`: capture PCM now carries its originating playback-session ID through conversion and stale blocks are rejected atomically if a seek/reconnect reset wins the race before FIFO submission.
+- Regression tests cover stale direct submissions and a reset between conversion and submission.
+- Local validation against the v0.55.95 source archive: **478 passed, 3 skipped, 139 subtests passed**; `python -m compileall -q main.py src scripts` passed.
+- This commit adds the verified incremental patch only. The full v0.55.95 source bundle has **not** yet replaced the older v0.55.41 source baseline represented by this repository; Windows/PySide6/live-stream validation is not claimed.
+
+# Live Dubbing
+
 Windows desktop prototype for lawful internet-TV playback and Persian live dubbing.
 
 ## Latest locally verified package — v0.55.41 (2026-12-06)
