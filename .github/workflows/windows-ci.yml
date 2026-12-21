@@ -57,24 +57,12 @@ jobs:
           $audio = [System.IO.File]::ReadAllText($audioPath)
           if (-not $audio.Contains("def _executable_command(")) {
             $anchor = "from typing import Callable"
-            $helper = @'
-
-def _executable_command(executable: str, arguments: list[str]) -> list[str]:
-    """Run Python-script test shims portably while leaving native tools unchanged."""
-    import sys
-    path = str(executable)
-    if os.path.splitext(path)[1].lower() == ".py":
-        return [sys.executable, path, *arguments]
-    return [path, *arguments]
-
-'@
+            $helper = "`n`ndef _executable_command(executable: str, arguments: list[str]) -> list[str]:`n    import sys`n    path = str(executable)`n    if os.path.splitext(path)[1].lower() == '.py':`n        return [sys.executable, path, *arguments]`n    return [path, *arguments]`n"
             if (-not $audio.Contains($anchor)) { throw "audio_io import anchor missing" }
             $audio = $audio.Replace($anchor, $anchor + $helper)
           }
           $audio = $audio.Replace('cmd = [self.executable, "--model", self.model_path, "--output_file", out]', 'cmd = _executable_command(self.executable, ["--model", self.model_path, "--output_file", out])')
           $audio = $audio.Replace('cmd = [self.ffplay, "-hide_banner", "-loglevel", "error", "-nodisp", "-autoexit",', 'cmd = _executable_command(self.ffplay, ["-hide_banner", "-loglevel", "error", "-nodisp", "-autoexit",')
-          $audio = $audio.Replace('" -volume "', '" -volume "')
-          $audio = $audio.Replace('" -volume "', '" -volume "')
           $audio = $audio.Replace('"-volume", str(self.volume), "-af", f"atempo={rate:.3f}", path]', '"-volume", str(self.volume), "-af", f"atempo={rate:.3f}", path])')
           [System.IO.File]::WriteAllText($audioPath, $audio, $utf8)
           $pipelineTest = Join-Path $PWD "tests/test_dubbing_pipeline.py"
