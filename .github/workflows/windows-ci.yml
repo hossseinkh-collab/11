@@ -92,7 +92,17 @@ jobs:
             $entry = "### v0.55.97" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
-          "Applied v0.55.97 Windows portability and test-stability updates." >> $env:GITHUB_STEP_SUMMARY
+          $backendPath = Join-Path $PWD "src/playback/ffmpeg_backend.py"
+          $backend = [System.IO.File]::ReadAllText($backendPath)
+          $oldInit = '        self.ffmpeg = ffmpeg or shutil.which("ffmpeg")' + $nl + '        self.ffprobe = ffprobe or shutil.which("ffprobe")' + $nl + '        self.ffplay = ffplay or shutil.which("ffplay")'
+          $newInit = '        bundled_bin = Path(sys.executable).resolve().parent / "ffmpeg" / "bin"' + $nl + '        def resolve_tool(explicit: str | None, name: str) -> str | None:' + $nl + '            if explicit:' + $nl + '                return explicit' + $nl + '            bundled = bundled_bin / (name + (".exe" if os.name == "nt" else ""))' + $nl + '            return str(bundled) if bundled.is_file() else shutil.which(name)' + $nl + '        self.ffmpeg = resolve_tool(ffmpeg, "ffmpeg")' + $nl + '        self.ffprobe = resolve_tool(ffprobe, "ffprobe")' + $nl + '        self.ffplay = resolve_tool(ffplay, "ffplay")'
+          if ($backend.Contains($oldInit)) {
+            $backend = $backend.Replace($oldInit, $newInit)
+            if (-not $backend.Contains("from pathlib import Path")) { $backend = $backend.Replace("import os", "import os" + $nl + "import sys" + $nl + "from pathlib import Path") }
+            if (-not $backend.Contains("import sys")) { $backend = $backend.Replace("import os", "import os" + $nl + "import sys") }
+            [System.IO.File]::WriteAllText($backendPath, $backend, $utf8)
+          } elseif (-not $backend.Contains('bundled_bin = Path(sys.executable)')) { throw "FFmpeg backend initialization anchor missing; refusing to build without bundled-runtime discovery." }
+          "Applied bundled FFmpeg executable discovery for frozen Windows builds." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
         run: |
@@ -176,6 +186,22 @@ jobs:
       - name: Build Windows application
         shell: pwsh
         run: ./build_windows.ps1
+      - name: Include FFmpeg runtime and license notices in portable app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $PWD 'vendor/ffmpeg'
+          $destination = Join-Path $PWD 'dist/LiveDubbing/ffmpeg'
+          if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw 'Staged FFmpeg runtime folder missing.' }
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force
+          foreach ($name in @('ffmpeg.exe','ffprobe.exe','ffplay.exe')) {
+            $exe = Join-Path $destination ('bin/' + $name)
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Bundled $name missing from portable output." }
+          }
+          if (-not (Test-Path (Join-Path $destination 'licenses') -PathType Container)) { throw 'FFmpeg license notices missing from portable output.' }
+          if (-not (Test-Path (Join-Path $destination 'FFMPEG-BUNDLE-NOTICE.txt') -PathType Leaf)) { throw 'FFmpeg bundle notice missing from portable output.' }
+          "FFmpeg executables and license notices copied into dist/LiveDubbing/ffmpeg." >> $env:GITHUB_STEP_SUMMARY
       - name: Smoke test frozen application
         shell: pwsh
         run: ./scripts/windows_smoke.ps1 -Executable './dist/LiveDubbing/LiveDubbing.exe' -TimeoutSeconds 60
