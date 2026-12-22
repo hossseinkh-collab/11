@@ -1,3 +1,8 @@
+### v0.55.98
+- Strengthen the Windows frozen-app smoke harness: require bundled `ffmpeg.exe`, `ffprobe.exe`, and `ffplay.exe`, execute each `-version` check, and require the FFmpeg license directory and bundle notice before GUI startup.
+- The same smoke harness is used against the portable build and installed application, so incomplete runtime packaging or missing license notices fail CI rather than passing a GUI-only smoke test.
+- Local validation: 476 passed, 6 skipped, 139 subtests passed; compileall passed. The Windows execution is separately validated by hosted CI.
+
 ## v0.55.96 patch (2026-12-21)
 - Added a capture-session epoch guard at the PCM bridge boundary. Converted capture blocks pass their originating session ID to `submit_original`; the bridge rejects stale blocks under its mixer/FIFO lock after a seek or reconnect reset.
 - Added regression tests for stale submissions and the conversion-to-submission reset race.
