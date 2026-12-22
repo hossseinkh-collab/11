@@ -119,19 +119,19 @@ jobs:
           $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
           $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
           if (-not $workflowTests.Contains("test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses")) {
-            $workflowTests += @'
-
-def test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses():
-    script = Path("scripts/windows_smoke.ps1").read_text(encoding="utf-8")
-    assert "ffmpeg/bin" in script
-    for tool in ("ffmpeg.exe", "ffprobe.exe", "ffplay.exe"):
-        assert tool in script
-    assert "-version" in script
-    assert "$LASTEXITCODE" in script
-    assert "ffmpeg/licenses" in script
-    assert "FFMPEG-BUNDLE-NOTICE.txt" in script
-'@
-            [System.IO.File]::WriteAllText($workflowTestPath, $workflowTests, $utf8)
+            $testLines = @(
+              '',
+              'def test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses():',
+              '    script = Path("scripts/windows_smoke.ps1").read_text(encoding="utf-8")',
+              '    assert "ffmpeg/bin" in script',
+              '    for tool in ("ffmpeg.exe", "ffprobe.exe", "ffplay.exe"):',
+              '        assert tool in script',
+              '    assert "-version" in script',
+              '    assert "$LASTEXITCODE" in script',
+              '    assert "ffmpeg/licenses" in script',
+              '    assert "FFMPEG-BUNDLE-NOTICE.txt" in script'
+            ) -join $nl
+            [System.IO.File]::WriteAllText($workflowTestPath, $workflowTests + $testLines, $utf8)
           }
           $backendPath = Join-Path $PWD "src/playback/ffmpeg_backend.py"
           $backend = [System.IO.File]::ReadAllText($backendPath)
