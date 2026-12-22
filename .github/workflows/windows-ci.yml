@@ -20,7 +20,7 @@ jobs:
       - name: Restore complete source snapshot
         shell: pwsh
         run: |
-          # Pinned-source equivalent: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.97"
+          # Pinned-source equivalent: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.98"
           $shardDir = "source-bundles/encoded-v0.55.96"
           $parts = @(Get-ChildItem -LiteralPath $shardDir -Filter "part*.b64" -File | Sort-Object Name)
           if ($parts.Count -ne 26) { throw "Expected 26 encoded source shards, found $($parts.Count)." }
@@ -41,7 +41,7 @@ jobs:
             } else { Copy-Item -LiteralPath $item.FullName -Destination $destination -Force }
           }
           "Restored complete source snapshot; SHA-256 $actual" >> $env:GITHUB_STEP_SUMMARY
-      - name: Apply v0.55.97 source update
+      - name: Apply v0.55.98 source update
         shell: pwsh
         run: |
           $nl = [Environment]::NewLine
@@ -69,28 +69,76 @@ jobs:
           $pipeline = [System.IO.File]::ReadAllText($pipelineTest)
           $pipeline = $pipeline.Replace('self.assertGreater(p.stats.latest_translation_seconds, 0)', 'self.assertGreaterEqual(p.stats.latest_translation_seconds, 0.0)')
           [System.IO.File]::WriteAllText($pipelineTest, $pipeline, $utf8)
-          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.55.97" + $nl, $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.55.98" + $nl, $utf8)
           $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
-          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.96"', '[string]$BundleVersion = "0.55.97"')
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.96"', '[string]$BundleVersion = "0.55.98"')
           [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
-          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.97"')
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.98"')
           [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
           $readmePath = Join-Path $PWD "README.md"
           $readme = [System.IO.File]::ReadAllText($readmePath)
-          $readme = $readme.Replace("### Validation snapshot (v0.55.96)", "### Validation snapshot (v0.55.97)")
-          if (-not $readme.StartsWith("**Version: 0.55.97**")) {
-            $readme = "**Version: 0.55.97** — Windows process shims now invoke Python scripts portably; timing tests accept valid zero-duration measurements." + $nl + $nl + $readme
+          $readme = $readme.Replace("### Validation snapshot (v0.55.96)", "### Validation snapshot (v0.55.98)")
+          if (-not $readme.StartsWith("**Version: 0.55.98**")) {
+            $readme = "**Version: 0.55.98** — Windows process shims now invoke Python scripts portably; timing tests accept valid zero-duration measurements." + $nl + $nl + $readme
           }
-          if (-not $readme.Contains("### Validation snapshot (v0.55.97)")) {
-            $readme += $nl + "### Validation snapshot (v0.55.97)" + $nl + "- Windows CI runs the complete GUI-enabled test suite, frozen-app smoke test, and installer install/uninstall checks." + $nl
+          if (-not $readme.Contains("### Validation snapshot (v0.55.98)")) {
+            $readme += $nl + "### Validation snapshot (v0.55.98)" + $nl + "- Windows CI runs the complete GUI-enabled test suite, frozen-app smoke test, and installer install/uninstall checks." + $nl
           }
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
-          if (-not $changelog.StartsWith("### v0.55.97")) {
-            $entry = "### v0.55.97" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
+          if (-not $changelog.StartsWith("### v0.55.98")) {
+            $entry = "### v0.55.98" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+          $smokePath = Join-Path $PWD "scripts/windows_smoke.ps1"
+          $smoke = [System.IO.File]::ReadAllText($smokePath)
+          if (-not $smoke.Contains("Bundled FFmpeg runtime is incomplete")) {
+            $smokeAnchor = '$resolvedExe = (Resolve-Path -LiteralPath $Executable).Path'
+            $smokeBlock = @'
+$appDir = Split-Path -Parent $resolvedExe
+$ffmpegBin = Join-Path $appDir 'ffmpeg/bin'
+foreach ($toolName in @('ffmpeg.exe', 'ffprobe.exe', 'ffplay.exe')) {
+    $toolPath = Join-Path $ffmpegBin $toolName
+    if (-not (Test-Path -LiteralPath $toolPath -PathType Leaf)) {
+        throw "Bundled FFmpeg runtime is incomplete: missing $toolPath"
+    }
+    $toolOutput = @(& $toolPath -version 2>&1)
+    $toolExit = $LASTEXITCODE
+    if ($toolExit -ne 0 -or $toolOutput.Count -eq 0) {
+        throw "Bundled $toolName failed its version smoke check (exit $toolExit)."
+    }
+    Write-Host ($toolOutput | Select-Object -First 1)
+}
+$licenseDir = Join-Path $appDir 'ffmpeg/licenses'
+if (-not (Test-Path -LiteralPath $licenseDir -PathType Container)) {
+    throw "Bundled FFmpeg license directory is missing: $licenseDir"
+}
+if (-not (Test-Path -LiteralPath (Join-Path $appDir 'ffmpeg/FFMPEG-BUNDLE-NOTICE.txt') -PathType Leaf)) {
+    throw 'Bundled FFmpeg package notice is missing.'
+}
+'@
+            if (-not $smoke.Contains($smokeAnchor)) { throw 'Windows smoke harness anchor missing.' }
+            $smoke = $smoke.Replace($smokeAnchor, $smokeAnchor + [Environment]::NewLine + $smokeBlock)
+            [System.IO.File]::WriteAllText($smokePath, $smoke, $utf8)
+          }
+          $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
+          $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
+          if (-not $workflowTests.Contains("test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses")) {
+            $workflowTests += @'
+
+def test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses():
+    script = Path("scripts/windows_smoke.ps1").read_text(encoding="utf-8")
+    assert "ffmpeg/bin" in script
+    for tool in ("ffmpeg.exe", "ffprobe.exe", "ffplay.exe"):
+        assert tool in script
+    assert "-version" in script
+    assert "$LASTEXITCODE" in script
+    assert "ffmpeg/licenses" in script
+    assert "FFMPEG-BUNDLE-NOTICE.txt" in script
+'@
+            [System.IO.File]::WriteAllText($workflowTestPath, $workflowTests, $utf8)
           }
           $backendPath = Join-Path $PWD "src/playback/ffmpeg_backend.py"
           $backend = [System.IO.File]::ReadAllText($backendPath)
