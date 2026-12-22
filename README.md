@@ -1,6 +1,8 @@
 # Live Dubbing
 
-## Latest verified code delta — v0.55.96
+**Version: 0.55.98** — Windows smoke checks now execute the bundled FFmpeg, FFprobe and FFplay binaries and verify the included license notices before launching the GUI.
+
+## Latest verified code delta — v0.55.98
 
 - Added `patches/v0.55.96-stale-capture-session-guard.patch`: capture PCM now carries its originating playback-session ID through conversion and stale blocks are rejected atomically if a seek/reconnect reset wins the race before FIFO submission.
 - Regression tests cover stale direct submissions and a reset between conversion and submission.
@@ -36,3 +38,7 @@ The Windows QA workflow now also installs Inno Setup, compiles `packaging/LiveDu
 v0.55.41 adds a bounded queued-frame budget to timestamped PCM buffering, rejects over-budget single segments and trims consumed prefixes during partial rendering. No actual Windows executable/installer build, real PySide6 window run, physical audio-device playback, live IPTV playback, real Whisper/Piper/Gemini provider call, or renderer-level A/V synchronization has been verified for v0.55.41. Two Qt-dependent tests were skipped because PySide6 is unavailable in the local validation environment.
 
 Only lawful streams; no DRM, authentication, or geoblock bypass.
+
+
+### Validation snapshot (v0.55.98)
+- Hosted Windows CI validates all three bundled FFmpeg executables with `-version`, requires the license directory and bundle notice, and repeats the checks against the installed package before GUI smoke testing.
