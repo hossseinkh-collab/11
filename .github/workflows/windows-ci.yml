@@ -96,31 +96,24 @@ jobs:
           $smoke = [System.IO.File]::ReadAllText($smokePath)
           if (-not $smoke.Contains("Bundled FFmpeg runtime is incomplete")) {
             $smokeAnchor = '$resolvedExe = (Resolve-Path -LiteralPath $Executable).Path'
-            $smokeBlock = @'
-$appDir = Split-Path -Parent $resolvedExe
-$ffmpegBin = Join-Path $appDir 'ffmpeg/bin'
-foreach ($toolName in @('ffmpeg.exe', 'ffprobe.exe', 'ffplay.exe')) {
-    $toolPath = Join-Path $ffmpegBin $toolName
-    if (-not (Test-Path -LiteralPath $toolPath -PathType Leaf)) {
-        throw "Bundled FFmpeg runtime is incomplete: missing $toolPath"
-    }
-    $toolOutput = @(& $toolPath -version 2>&1)
-    $toolExit = $LASTEXITCODE
-    if ($toolExit -ne 0 -or $toolOutput.Count -eq 0) {
-        throw "Bundled $toolName failed its version smoke check (exit $toolExit)."
-    }
-    Write-Host ($toolOutput | Select-Object -First 1)
-}
-$licenseDir = Join-Path $appDir 'ffmpeg/licenses'
-if (-not (Test-Path -LiteralPath $licenseDir -PathType Container)) {
-    throw "Bundled FFmpeg license directory is missing: $licenseDir"
-}
-if (-not (Test-Path -LiteralPath (Join-Path $appDir 'ffmpeg/FFMPEG-BUNDLE-NOTICE.txt') -PathType Leaf)) {
-    throw 'Bundled FFmpeg package notice is missing.'
-}
-'@
+            $smokeLines = @(
+              '',
+              '$appDir = Split-Path -Parent $resolvedExe',
+              '$ffmpegBin = Join-Path $appDir "ffmpeg/bin"',
+              'foreach ($toolName in @("ffmpeg.exe", "ffprobe.exe", "ffplay.exe")) {',
+              '    $toolPath = Join-Path $ffmpegBin $toolName',
+              '    if (-not (Test-Path -LiteralPath $toolPath -PathType Leaf)) { throw "Bundled FFmpeg runtime is incomplete: missing $toolPath" }',
+              '    $toolOutput = @(& $toolPath -version 2>&1)',
+              '    $toolExit = $LASTEXITCODE',
+              '    if ($toolExit -ne 0 -or $toolOutput.Count -eq 0) { throw "Bundled $toolName failed its version smoke check (exit $toolExit)." }',
+              '    Write-Host ($toolOutput | Select-Object -First 1)',
+              '}',
+              '$licenseDir = Join-Path $appDir "ffmpeg/licenses"',
+              'if (-not (Test-Path -LiteralPath $licenseDir -PathType Container)) { throw "Bundled FFmpeg license directory is missing: $licenseDir" }',
+              'if (-not (Test-Path -LiteralPath (Join-Path $appDir "ffmpeg/FFMPEG-BUNDLE-NOTICE.txt") -PathType Leaf)) { throw "Bundled FFmpeg package notice is missing." }'
+            ) -join $nl
             if (-not $smoke.Contains($smokeAnchor)) { throw 'Windows smoke harness anchor missing.' }
-            $smoke = $smoke.Replace($smokeAnchor, $smokeAnchor + [Environment]::NewLine + $smokeBlock)
+            $smoke = $smoke.Replace($smokeAnchor, $smokeAnchor + $nl + $smokeLines)
             [System.IO.File]::WriteAllText($smokePath, $smoke, $utf8)
           }
           $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
