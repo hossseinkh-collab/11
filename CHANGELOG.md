@@ -1,3 +1,9 @@
+### v0.55.99
+- Flag queue backpressure when queue depth reaches 80% of the high-water mark, ahead of the existing fixed-depth/age/drop triggers.
+- Diagnostic-only: no queue limits, eviction policy, or playback scheduling behavior is changed.
+- Regression tests cover threshold crossing, below-threshold state, and missing watermark.
+- Local validation: 477 passed, 6 skipped, 139 subtests passed; compileall passed. Windows GUI/device validation is not claimed until CI completes.
+
 ### v0.55.98
 - Strengthen the Windows frozen-app smoke harness: require bundled `ffmpeg.exe`, `ffprobe.exe`, and `ffplay.exe`, execute each `-version` check, and require the FFmpeg license directory and bundle notice before GUI startup.
 - The same smoke harness is used against the portable build and installed application, so incomplete runtime packaging or missing license notices fail CI rather than passing a GUI-only smoke test.
