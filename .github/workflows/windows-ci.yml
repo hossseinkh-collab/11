@@ -20,7 +20,7 @@ jobs:
       - name: Restore complete source snapshot
         shell: pwsh
         run: |
-          # Pinned-source equivalent: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.98"
+          # Pinned-source equivalent: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.99"
           $shardDir = "source-bundles/encoded-v0.55.96"
           $parts = @(Get-ChildItem -LiteralPath $shardDir -Filter "part*.b64" -File | Sort-Object Name)
           if ($parts.Count -ne 26) { throw "Expected 26 encoded source shards, found $($parts.Count)." }
@@ -41,7 +41,7 @@ jobs:
             } else { Copy-Item -LiteralPath $item.FullName -Destination $destination -Force }
           }
           "Restored complete source snapshot; SHA-256 $actual" >> $env:GITHUB_STEP_SUMMARY
-      - name: Apply v0.55.98 source update
+      - name: Apply v0.55.99 source update
         shell: pwsh
         run: |
           $nl = [Environment]::NewLine
@@ -70,27 +70,42 @@ jobs:
           $pipeline = $pipeline.Replace('self.assertGreater(p.stats.latest_translation_seconds, 0)', 'self.assertGreaterEqual(p.stats.latest_translation_seconds, 0.0)')
           $pipeline = $pipeline.Replace('self.assertGreaterEqual(p.stats.latest_synthesis_seconds, 0.015)', 'self.assertGreaterEqual(p.stats.latest_synthesis_seconds, 0.010)')
           [System.IO.File]::WriteAllText($pipelineTest, $pipeline, $utf8)
-          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.55.98" + $nl, $utf8)
+          $telemetryPath = Join-Path $PWD "src/ui/telemetry.py"
+          $telemetry = [System.IO.File]::ReadAllText($telemetryPath)
+          if (-not $telemetry.Contains("queue_pressure = high > 0")) {
+            $telemetry = $telemetry.Replace('    high = int(_number(getattr(stats, "queue_high_watermark", 0)))', '    high = int(_number(getattr(stats, "queue_high_watermark", 0)))' + $nl + '    queue_pressure = high > 0 and depth >= max(1, math.ceil(high * 0.8))')
+            $telemetry = $telemetry.Replace('if depth >= 6 or queue_wait >= 2.0', 'if depth >= 6 or queue_pressure or queue_wait >= 2.0')
+            [System.IO.File]::WriteAllText($telemetryPath, $telemetry, $utf8)
+          }
+          $telemetryTestPath = Join-Path $PWD "tests/test_ui_telemetry.py"
+          $telemetryTests = [System.IO.File]::ReadAllText($telemetryTestPath)
+          if (-not $telemetryTests.Contains("test_high_watermark_pressure_signals_before_hard_queue_limit")) {
+            $anchor = '    def test_queue_age_and_drop_counters_signal_backpressure(self):'
+            $test = '    def test_high_watermark_pressure_signals_before_hard_queue_limit(self):' + $nl + '        self.assertIn("backpressure", bottleneck_hint(self.stats(queue_depth=4, queue_high_watermark=5)).lower())' + $nl + '        self.assertIn("healthy", bottleneck_hint(self.stats(queue_depth=3, queue_high_watermark=5)).lower())' + $nl + '        self.assertIn("healthy", bottleneck_hint(self.stats(queue_depth=4, queue_high_watermark=0)).lower())' + $nl + $nl
+            $telemetryTests = $telemetryTests.Replace($anchor, $test + $anchor)
+            [System.IO.File]::WriteAllText($telemetryTestPath, $telemetryTests, $utf8)
+          }
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.55.99" + $nl, $utf8)
           $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
-          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.96"', '[string]$BundleVersion = "0.55.98"')
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.96"', '[string]$BundleVersion = "0.55.99"')
           [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
-          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.98"')
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.96"', 'AppVersion "0.55.99"')
           [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
           $readmePath = Join-Path $PWD "README.md"
           $readme = [System.IO.File]::ReadAllText($readmePath)
-          $readme = $readme.Replace("### Validation snapshot (v0.55.96)", "### Validation snapshot (v0.55.98)")
-          if (-not $readme.StartsWith("**Version: 0.55.98**")) {
-            $readme = "**Version: 0.55.98** — Windows process shims now invoke Python scripts portably; timing tests accept valid zero-duration measurements." + $nl + $nl + $readme
+          $readme = $readme.Replace("### Validation snapshot (v0.55.96)", "### Validation snapshot (v0.55.99)")
+          if (-not $readme.StartsWith("**Version: 0.55.99**")) {
+            $readme = "**Version: 0.55.99** — Windows process shims now invoke Python scripts portably; timing tests accept valid zero-duration measurements." + $nl + $nl + $readme
           }
-          if (-not $readme.Contains("### Validation snapshot (v0.55.98)")) {
-            $readme += $nl + "### Validation snapshot (v0.55.98)" + $nl + "- Windows CI runs the complete GUI-enabled test suite, frozen-app smoke test, and installer install/uninstall checks." + $nl
+          if (-not $readme.Contains("### Validation snapshot (v0.55.99)")) {
+            $readme += $nl + "### Validation snapshot (v0.55.99)" + $nl + "- Windows CI runs the complete GUI-enabled test suite, frozen-app smoke test, and installer install/uninstall checks." + $nl
           }
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
-          if (-not $changelog.StartsWith("### v0.55.98")) {
-            $entry = "### v0.55.98" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
+          if (-not $changelog.StartsWith("### v0.55.99")) {
+            $entry = "### v0.55.99" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
           $smokePath = Join-Path $PWD "scripts/windows_smoke.ps1"
