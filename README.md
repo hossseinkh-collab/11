@@ -1,8 +1,8 @@
 # Live Dubbing
 
-**Version: 0.55.98** — Windows smoke checks now execute the bundled FFmpeg, FFprobe and FFplay binaries and verify the included license notices before launching the GUI.
+**Version: 0.55.99** — Pipeline telemetry now detects queue pressure at 80% of the observed high-water mark, before the queue reaches its hard limit.
 
-## Latest verified code delta — v0.55.98
+## Latest verified code delta — v0.55.99
 
 - Added `patches/v0.55.96-stale-capture-session-guard.patch`: capture PCM now carries its originating playback-session ID through conversion and stale blocks are rejected atomically if a seek/reconnect reset wins the race before FIFO submission.
 - Regression tests cover stale direct submissions and a reset between conversion and submission.
@@ -40,5 +40,12 @@ v0.55.41 adds a bounded queued-frame budget to timestamped PCM buffering, reject
 Only lawful streams; no DRM, authentication, or geoblock bypass.
 
 
-### Validation snapshot (v0.55.98)
+### Validation snapshot (v0.55.99)
 - Hosted Windows CI validates all three bundled FFmpeg executables with `-version`, requires the license directory and bundle notice, and repeats the checks against the installed package before GUI smoke testing.
+
+
+## Latest verified code delta — v0.55.99
+
+- Queue backpressure telemetry now warns at 80% of the queue high-water mark; this is diagnostic only and does not alter admission, eviction, or playback policy.
+- Regression coverage checks the threshold, below-threshold behavior, and missing-watermark fallback.
+- Local validation: 477 passed, 6 skipped, 139 subtests passed; compileall passed. Native Windows GUI/device tests remain subject to hosted CI.
