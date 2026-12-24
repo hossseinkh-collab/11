@@ -162,26 +162,6 @@ jobs:
             [System.IO.File]::WriteAllText($backendPath, $updated, $utf8)
           }
           "Applied bundled FFmpeg executable discovery for frozen Windows builds." >> $env:GITHUB_STEP_SUMMARY
-      - name: Export reconstructed source for review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: LiveDubbing-Reconstructed-Source-${{ github.sha }}
-          path: |
-            main.py
-            src/
-            tests/
-            scripts/
-            packaging/
-            requirements*.txt
-            build_windows.ps1
-            README.md
-            CHANGELOG.md
-            VERSION
-            .github/workflows/
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 14
       - name: Apply v0.56.00 Qt device buffer update
         shell: pwsh
         run: |
@@ -339,6 +319,27 @@ jobs:
           $testsWorkflow = [System.IO.File]::ReadAllText($testsWorkflowPath).Replace('restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.00"', 'restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.01"')
           [System.IO.File]::WriteAllText($testsWorkflowPath, $testsWorkflow, $utf8)
           "Applied v0.56.01 windowed duck detector and release metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Export reconstructed source for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveDubbing-Reconstructed-Source-${{ github.sha }}
+          path: |
+            main.py
+            src/
+            tests/
+            scripts/
+            packaging/
+            requirements*.txt
+            build_windows.ps1
+            README.md
+            CHANGELOG.md
+            VERSION
+            .github/workflows/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Require complete application source
         shell: pwsh
         run: |
