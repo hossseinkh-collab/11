@@ -1,0 +1,77 @@
+--- a/src/dubbing/qt_pcm_output.py
++++ b/src/dubbing/qt_pcm_output.py
+@@ -17,9 +17,13 @@
+     The configured format is signed 16-bit little-endian PCM. No resampling or
+     channel conversion is attempted: the FIFO format must match the device.
+     """
+-    def __init__(self, buffer, *, sample_rate: int, channels: int = 2, device=None):
++    def __init__(self, buffer, *, sample_rate: int, channels: int = 2, device=None,
++                 device_buffer_ms: int = 120):
+         if sample_rate <= 0 or channels not in (1, 2):
+             raise ValueError("sample_rate must be positive and channels must be 1 or 2")
++        if (isinstance(device_buffer_ms, bool) or not isinstance(device_buffer_ms, int)
++                or not 20 <= device_buffer_ms <= 500):
++            raise ValueError("device_buffer_ms must be an integer from 20 to 500")
+         if getattr(buffer, "sample_rate", None) != sample_rate or getattr(buffer, "channels", None) != channels:
+             raise ValueError("PCM buffer format does not match requested Qt output format")
+         try:
+@@ -103,6 +107,20 @@
+         self.device = _FIFODevice(buffer)
+         self._QIODevice = QIODevice
+         self.sink = QAudioSink(selected_device, fmt)
++        # Bound the Qt/backend-side queue as well as the application FIFO. The
++        # requested duration is converted to whole PCM frames so the byte
++        # budget always preserves channel/sample alignment.
++        self.device_buffer_ms = device_buffer_ms
++        self.device_buffer_bytes = round(sample_rate * device_buffer_ms / 1000) * buffer.frame_bytes
++        set_buffer_size = getattr(self.sink, "setBufferSize", None)
++        if not callable(set_buffer_size):
++            raise QtPCMOutputUnavailable("Qt audio sink does not expose setBufferSize()")
++        try:
++            set_buffer_size(self.device_buffer_bytes)
++        except Exception as exc:
++            raise QtPCMOutputUnavailable(
++                f"Could not configure Qt audio buffer: {type(exc).__name__}"
++            ) from exc
+         self.device_name = device_name
+         self._output_error = None
+         self._last_state = None
+--- a/tests/test_qt_pcm_output.py
++++ b/tests/test_qt_pcm_output.py
+@@ -61,6 +61,9 @@
+         self.fail_on_stop = False
+         self.stopped = False
+         self.processed_us = 0
++        self.buffer_size = None
++    def setBufferSize(self, value):
++        self.buffer_size = value
+     def state(self):
+         return self._state
+     def error(self):
+@@ -102,6 +105,26 @@
+         return {"PySide6": qt_root, "PySide6.QtCore": qt_core,
+                 "PySide6.QtMultimedia": qt_multimedia}
+ 
++
++    def test_device_buffer_is_bounded_and_frame_aligned(self):
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=48000, channels=2)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            output = QtPCMOutput(buffer, sample_rate=48000, channels=2)
++            self.assertEqual(output.device_buffer_ms, 120)
++            self.assertEqual(output.device_buffer_bytes, 48000 * 2 * 2 * 120 // 1000)
++            self.assertEqual(sink.buffer_size, output.device_buffer_bytes)
++
++    def test_device_buffer_duration_rejects_unsafe_values(self):
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            for invalid in (True, 0, 19, 501, 120.0, "120"):
++                with self.subTest(invalid=invalid):
++                    with self.assertRaisesRegex(ValueError, "device_buffer_ms"):
++                        QtPCMOutput(buffer, sample_rate=8000, channels=1,
++                                    device_buffer_ms=invalid)
++
+     def test_state_device_and_clean_stop_are_observable(self):
+         device, sink = FakeQtDevice(), FakeQAudioSink()
+         buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
