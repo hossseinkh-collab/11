@@ -2,35 +2,12 @@ name: Tests
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: windows-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Restore complete source snapshot
-        shell: pwsh
-        run: |
-          # Source-bundle restore contract: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.99"
-          $shardDir = "source-bundles/encoded-v0.55.96"
-          $parts = @(Get-ChildItem -LiteralPath $shardDir -Filter "part*.b64" -File | Sort-Object Name)
-          if ($parts.Count -ne 26) { throw "Expected 26 encoded source shards, found $($parts.Count)." }
-          $builder = [System.Text.StringBuilder]::new()
-          foreach ($part in $parts) { [void]$builder.Append([System.IO.File]::ReadAllText($part.FullName)) }
-          $archive = Join-Path $env:RUNNER_TEMP "source.zip"
-          [System.IO.File]::WriteAllBytes($archive, [Convert]::FromBase64String($builder.ToString()))
-          Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP/source -Force
-          Get-ChildItem $env:RUNNER_TEMP/source -Force | Where-Object { $_.Name -ne ".github" } | ForEach-Object {
-            if ($_.PSIsContainer) { New-Item -ItemType Directory -Force $_.Name | Out-Null; Copy-Item (Join-Path $_.FullName "*") $_.Name -Recurse -Force }
-            else { Copy-Item $_.FullName $_.Name -Force }
-          }
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Run tests
-        run: python -m pip install -r requirements-test.txt -r requirements-ui.txt; python -m pytest -q
+  windows-qa:
+    name: Reuse the authoritative Windows QA, build, and installer pipeline
+    uses: ./.github/workflows/windows-ci.yml
