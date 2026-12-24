@@ -303,6 +303,39 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-test.txt -r requirements-ui.txt
+      - name: Prepare release-bundle fixtures for source integrity tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $version = (Get-Content -Raw VERSION).Trim()
+          $bundleDir = Join-Path $PWD 'source-bundles'
+          New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
+          $bundleName = "LiveDubbing-source-v$version.zip"
+          $bundlePath = Join-Path $bundleDir $bundleName
+          $stage = Join-Path $env:RUNNER_TEMP 'LiveDubbing-source-fixture'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          $include = @('main.py','src','tests','scripts','packaging','requirements-build.txt','requirements-test.txt','requirements-ui.txt','requirements-dubbing.txt','build_windows.ps1','README.md','CHANGELOG.md','VERSION','.github')
+          foreach ($item in $include) {
+            if (Test-Path -LiteralPath $item) {
+              Copy-Item -LiteralPath $item -Destination (Join-Path $stage $item) -Recurse -Force
+            }
+          }
+          if (Test-Path $bundlePath) { Remove-Item $bundlePath -Force }
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $bundlePath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+          $hash = (Get-FileHash -LiteralPath $bundlePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$bundlePath.sha256", "$hash  $bundleName")
+          $bytes = [System.IO.File]::ReadAllBytes($bundlePath)
+          $chunkSize = 65536
+          for ($offset = 0; $offset -lt $bytes.Length; $offset += $chunkSize) {
+            $count = [Math]::Min($chunkSize, $bytes.Length - $offset)
+            $chunk = [byte[]]::new($count)
+            [Array]::Copy($bytes, $offset, $chunk, 0, $count)
+            $partIndex = [int]($offset / $chunkSize)
+            [System.IO.File]::WriteAllBytes(("{0}.part{1:D2}" -f $bundlePath, $partIndex), $chunk)
+          }
+          "Prepared $bundleName ($($bytes.Length) bytes), SHA-256 $hash, with split-part fixtures." >> $env:GITHUB_STEP_SUMMARY
       - name: Confirm PySide6 is present and run Windows QA suite
         env:
           QT_QPA_PLATFORM: offscreen
