@@ -294,21 +294,21 @@ jobs:
           $tests = [System.IO.File]::ReadAllText($testPath)
           if (-not $tests.Contains("test_ducking_detector_does_not_attenuate_audio_before_speech_window")) {
             $anchor = '    def test_silence_releases_ducking_and_reset_restores_state(self):'
-            $newTest = @'
-                def test_ducking_detector_does_not_attenuate_audio_before_speech_window(self):
-                    from src.dubbing.audio_mixer import RealtimePCMMixer
-                    rate = 1000
-                    cfg = MixSettings(duck_db=-24, speech_threshold_db=-40,
-                                      attack_ms=5, release_ms=30, envelope_ms=10,
-                                      limiter_ceiling_db=0)
-                    mixer = RealtimePCMMixer(rate, 1, cfg)
-                    original = struct.pack('<' + 'h' * 20, *([10000] * 20))
-                    dubbed = struct.pack('<' + 'h' * 20, *([0] * 10 + [10000] * 10))
-                    output = struct.unpack('<' + 'h' * 20, mixer.process(original, dubbed))
-                    self.assertTrue(all(value == 10000 for value in output[:10]), output[:10])
-                    self.assertLess(output[-1], 20000)
-
-          '@
+            $newTest = @(
+              '    def test_ducking_detector_does_not_attenuate_audio_before_speech_window(self):',
+              '        from src.dubbing.audio_mixer import RealtimePCMMixer',
+              '        rate = 1000',
+              '        cfg = MixSettings(duck_db=-24, speech_threshold_db=-40,',
+              '                          attack_ms=5, release_ms=30, envelope_ms=10,',
+              '                          limiter_ceiling_db=0)',
+              '        mixer = RealtimePCMMixer(rate, 1, cfg)',
+              '        original = struct.pack("<" + "h" * 20, *([10000] * 20))',
+              '        dubbed = struct.pack("<" + "h" * 20, *([0] * 10 + [10000] * 10))',
+              '        output = struct.unpack("<" + "h" * 20, mixer.process(original, dubbed))',
+              '        self.assertTrue(all(value == 10000 for value in output[:10]), output[:10])',
+              '        self.assertLess(output[-1], 20000)',
+              ''
+            ) -join $nl
             if (-not $tests.Contains($anchor)) { throw "Audio mixer test insertion anchor missing." }
             $tests = $tests.Replace($anchor, $newTest + $anchor)
             [System.IO.File]::WriteAllText($testPath, $tests, $utf8)
