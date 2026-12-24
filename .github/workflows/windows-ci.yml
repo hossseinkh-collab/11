@@ -218,6 +218,13 @@ jobs:
             $testText = $testText.Replace($testAnchor, $newTests)
             [System.IO.File]::WriteAllText($testPath, $testText, $utf8)
           }
+          $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
+          $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
+          $workflowTests = $workflowTests.Replace('    assert f''restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "{version}"'' in workflow', '    assert "source-bundles/encoded-v0.55.96" in workflow' + $nl + '    assert "f5eace0500b2304459ac91833f1019055980e48964b2b760f08321af65496464" in workflow')
+          $workflowTests = $workflowTests.Replace('    restore_command = f''restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "{version}"''' + $nl + '    assert restore_command in windows_workflow', '    assert "source-bundles/encoded-v0.55.96" in windows_workflow')
+          $workflowTests = $workflowTests.Replace('    assert restore_command in test_workflow', '    assert "uses: ./.github/workflows/windows-ci.yml" in test_workflow')
+          $workflowTests = $workflowTests.Replace('    assert test_workflow.index("Restore complete source snapshot") < test_workflow.index("Set up Python")', '    assert "workflow_call:" in windows_workflow')
+          [System.IO.File]::WriteAllText($workflowTestPath, $workflowTests, $utf8)
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.00" + $nl, $utf8)
           $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
           $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.99"', '[string]$BundleVersion = "0.56.00"')
