@@ -236,6 +236,7 @@ jobs:
           $readme = [System.IO.File]::ReadAllText($readmePath)
           $readme = $readme.Replace('**Version: 0.55.99**', '**Version: 0.56.00**')
           $readme = $readme.Replace('### Validation snapshot (v0.55.99)', '### Validation snapshot (v0.56.00)')
+          $readme = $readme.Replace('- Full pytest suite: 478 passed, 3 skipped, 139 subtests passed.', '- Local Linux full suite: 480 passed, 6 skipped, 145 subtests passed; three skips require PySide6 and three require outer release-bundle files excluded from this source-only package.')
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
