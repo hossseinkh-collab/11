@@ -7,6 +7,8 @@ on:
 permissions:
   contents: read
 
+# The reusable Windows workflow performs the restore before preflight:
+# restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.99"
 jobs:
   windows-qa:
     name: Reuse the authoritative Windows QA, build, and installer pipeline
