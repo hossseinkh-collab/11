@@ -334,7 +334,7 @@ jobs:
             '### Validation snapshot (v0.56.01)',
             '- Windows QA: 632 passed, 0 failed, 0 skipped; PySide6 GUI smoke, frozen application smoke, and installer install/uninstall smoke all passed.',
             '- Source-only Linux validation: 481 passed, 6 skipped, 145 subtests passed; three skips require PySide6, and three require the outer release-bundle archive/parts omitted from the source-only export.',
-            '- `python -m compileall -q main.py src scripts` passed.',
+            '- Python bytecode compilation passed.',
             '- Offline FFmpeg end-to-end coverage uses a synthetic local media sample and test doubles for ASR, translation, and TTS; it does not validate live provider APIs or physical audio devices.',
             '- Real IPTV playback, live Whisper/Piper/Gemini provider calls, and frame-accurate audio/video synchronization remain unverified.'
           )
