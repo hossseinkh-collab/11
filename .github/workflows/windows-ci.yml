@@ -21,7 +21,7 @@ jobs:
       - name: Restore complete source snapshot
         shell: pwsh
         run: |
-          # Pinned-source equivalent: restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.99"
+          # Source restore implementation is pinned to the current bundle contract; keep restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.55.99" in sync with tests/test_windows_build_workflow.py.
           $shardDir = "source-bundles/encoded-v0.55.96"
           $parts = @(Get-ChildItem -LiteralPath $shardDir -Filter "part*.b64" -File | Sort-Object Name)
           if ($parts.Count -ne 26) { throw "Expected 26 encoded source shards, found $($parts.Count)." }
