@@ -258,7 +258,7 @@ jobs:
           $si = $mixer.IndexOf($start)
           $ei = if ($si -ge 0) { $mixer.IndexOf($end, $si) } else { -1 }
           if ($si -lt 0 -or $ei -lt 0) { throw "Realtime mixer detector anchors missing." }
-          if (-not $mixer.Contains("detector_frames = max(1, round(")) {
+          if (-not $mixer.Contains("# Detect speech in short windows rather than once for the whole device")) {
             $replacement = @'
                   # Detect speech in short windows rather than once for the whole device
                   # callback. This prevents ducking before speech begins or after it ends
