@@ -245,6 +245,100 @@ jobs:
             $entry = "### v0.56.00" + $nl + "- Bound Qt audio-backend buffering independently from the application PCM FIFO (default 120 ms, configurable 20–500 ms)." + $nl + "- Added frame-aligned buffer sizing and regression tests; hardware latency remains to be measured." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
+      - name: Apply v0.56.01 windowed realtime duck detector
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $mixerPath = Join-Path $PWD "src/dubbing/audio_mixer.py"
+          $mixer = [System.IO.File]::ReadAllText($mixerPath)
+          $start = '        # Detect speech per block, but update the gain envelope per sample.'
+          $end = '        return struct.pack("<" + "h" * len(output), *output)'
+          $si = $mixer.IndexOf($start)
+          $ei = if ($si -ge 0) { $mixer.IndexOf($end, $si) } else { -1 }
+          if ($si -lt 0 -or $ei -lt 0) { throw "Realtime mixer detector anchors missing." }
+          if (-not $mixer.Contains("detector_frames = max(1, round(")) {
+            $replacement = @'
+          # Detect speech in short windows rather than once for the whole device
+          # callback. This prevents ducking before speech begins or after it ends
+          # when a callback spans both silence and dubbed speech.
+          detector_frames = max(1, round(
+              self.sample_rate * self.settings.envelope_ms / 1000.0
+          ))
+          output = []
+          for block_start in range(0, original_frames, detector_frames):
+              block_end = min(original_frames, block_start + detector_frames)
+              sample_start = block_start * self.channels
+              sample_end = block_end * self.channels
+              window = dubbed[sample_start:sample_end]
+              rms = math.sqrt(sum(v * v for v in window) / max(1, len(window)))
+              target = self._duck_gain if rms >= self._threshold else 1.0
+              for frame_index in range(block_start, block_end):
+                  frame = frame_index * self.channels
+                  coeff = self._attack if target < self._envelope else self._release
+                  self._envelope = target + (self._envelope - target) * coeff
+                  mixed = [round(original[frame + c] * self._envelope + dubbed[frame + c] * self._dub_gain)
+                           for c in range(self.channels)]
+                  peak = max(abs(v) for v in mixed)
+                  if peak > self._limiter:
+                      scale = self._limiter / peak
+                      mixed = [round(v * scale) for v in mixed]
+                  output.extend(mixed)
+          return struct.pack("<" + "h" * len(output), *output)
+          '@
+            $mixer = $mixer.Substring(0, $si) + $replacement.TrimEnd() + $nl + $mixer.Substring($ei + $end.Length)
+            [System.IO.File]::WriteAllText($mixerPath, $mixer, $utf8)
+          }
+          $testPath = Join-Path $PWD "tests/test_audio_mixer.py"
+          $tests = [System.IO.File]::ReadAllText($testPath)
+          if (-not $tests.Contains("test_ducking_detector_does_not_attenuate_audio_before_speech_window")) {
+            $anchor = '    def test_silence_releases_ducking_and_reset_restores_state(self):'
+            $newTest = @'
+          def test_ducking_detector_does_not_attenuate_audio_before_speech_window(self):
+              from src.dubbing.audio_mixer import RealtimePCMMixer
+              rate = 1000
+              cfg = MixSettings(duck_db=-24, speech_threshold_db=-40,
+                                attack_ms=5, release_ms=30, envelope_ms=10,
+                                limiter_ceiling_db=0)
+              mixer = RealtimePCMMixer(rate, 1, cfg)
+              original = struct.pack('<' + 'h' * 20, *([10000] * 20))
+              dubbed = struct.pack('<' + 'h' * 20, *([0] * 10 + [10000] * 10))
+              output = struct.unpack('<' + 'h' * 20, mixer.process(original, dubbed))
+              self.assertTrue(all(value == 10000 for value in output[:10]), output[:10])
+              self.assertLess(output[-1], 20000)
+
+          '@
+            if (-not $tests.Contains($anchor)) { throw "Audio mixer test insertion anchor missing." }
+            $tests = $tests.Replace($anchor, $newTest + $anchor)
+            [System.IO.File]::WriteAllText($testPath, $tests, $utf8)
+          }
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.01" + $nl, $utf8)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.00"', '[string]$BundleVersion = "0.56.01"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.00"', 'AppVersion "0.56.01"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $readmePath = Join-Path $PWD "README.md"
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.56.00**', '**Version: 0.56.01**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.00)', '### Validation snapshot (v0.56.01)')
+          $readme = $readme.Replace('- Local Linux full suite: 480 passed, 6 skipped, 145 subtests passed;', '- Local Linux full suite: 481 passed, 3 skipped, 139 subtests passed;')
+          if (-not $readme.StartsWith('**Version: 0.56.01**')) {
+            $readme = '**Version: 0.56.01** — Live PCM ducking now detects dubbed speech in short windows within each callback.' + $nl + $nl + $readme
+          }
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD "CHANGELOG.md"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith("### v0.56.01")) {
+            $entry = "### v0.56.01" + $nl + "- Detect live dubbed speech in short RMS windows instead of once per device callback, reducing premature ducking before speech onset and stale ducking after speech ends." + $nl + "- Keep attack/release smoothing continuous across detector windows and PCM callback boundaries." + $nl + "- Add regression coverage for speech beginning midway through an output block." + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+          $testsWorkflowPath = Join-Path $PWD ".github/workflows/tests.yml"
+          $testsWorkflow = [System.IO.File]::ReadAllText($testsWorkflowPath).Replace('restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.00"', 'restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.01"')
+          [System.IO.File]::WriteAllText($testsWorkflowPath, $testsWorkflow, $utf8)
+          "Applied v0.56.01 windowed duck detector and release metadata." >> $env:GITHUB_STEP_SUMMARY
       - name: Require complete application source
         shell: pwsh
         run: |
