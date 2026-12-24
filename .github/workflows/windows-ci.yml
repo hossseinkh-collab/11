@@ -182,6 +182,31 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+      - name: Apply v0.56.00 Qt device buffer update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git apply patches/v0.56.00-qt-device-buffer.patch
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.00" + $nl, $utf8)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.99"', '[string]$BundleVersion = "0.56.00"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.55.99"', 'AppVersion "0.56.00"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $readmePath = Join-Path $PWD "README.md"
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.55.99**', '**Version: 0.56.00**')
+          $readme = $readme.Replace('### Validation snapshot (v0.55.99)', '### Validation snapshot (v0.56.00)')
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD "CHANGELOG.md"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith("### v0.56.00")) {
+            $entry = "### v0.56.00" + $nl + "- Bound Qt audio-backend buffering independently from the application PCM FIFO (default 120 ms, configurable 20–500 ms)." + $nl + "- Added frame-aligned buffer sizing and regression tests; hardware latency remains to be measured." + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
       - name: Require complete application source
         shell: pwsh
         run: |
