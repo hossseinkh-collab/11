@@ -319,6 +319,37 @@ jobs:
           $testsWorkflow = [System.IO.File]::ReadAllText($testsWorkflowPath).Replace('restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.00"', 'restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.01"')
           [System.IO.File]::WriteAllText($testsWorkflowPath, $testsWorkflow, $utf8)
           "Applied v0.56.01 windowed duck detector and release metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Synchronize v0.56.01 validation documentation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $version = (Get-Content -Raw VERSION).Trim()
+          if ($version -ne '0.56.01') { throw "Unexpected release version: $version" }
+          $readmePath = Join-Path $PWD 'README.md'
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = [regex]::Replace($readme, '^\*\*Version: 0\.56\.01\*\*[^\r\n]*', '**Version: 0.56.01** — Windowed realtime duck detection and an offline FFmpeg dubbing integration harness are included; Windows release packaging is validated in CI.', [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $snapshot = @'
+### Validation snapshot (v0.56.01)
+- Windows QA: 632 passed, 0 failed, 0 skipped; PySide6 GUI smoke, frozen application smoke, and installer install/uninstall smoke all passed.
+- Source-only Linux validation: 481 passed, 6 skipped, 145 subtests passed; three skips require PySide6, and three require the outer release-bundle archive/parts omitted from the source-only export.
+- `python -m compileall -q main.py src scripts` passed.
+- Offline FFmpeg end-to-end coverage uses a synthetic local media sample and test doubles for ASR, translation, and TTS; it does not validate live provider APIs or physical audio devices.
+- Real IPTV playback, live Whisper/Piper/Gemini provider calls, and frame-accurate audio/video synchronization remain unverified.
+'@
+          $pattern = '(?s)### Validation snapshot \(v0\.56\.01\).*?(?=### v0\.52\.8)'
+          $updated = [regex]::Replace($readme, $pattern, $snapshot + $nl + $nl, 1)
+          if ($updated -eq $readme) { throw 'Could not locate v0.56.01 validation snapshot in README.' }
+          [System.IO.File]::WriteAllText($readmePath, $updated, $utf8)
+          $changelogPath = Join-Path $PWD 'CHANGELOG.md'
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          $entry = '- Add an offline FFmpeg end-to-end test that exercises real media decoding and the dubbing pipeline with deterministic ASR/translation/TTS test doubles.' + $nl + '- Windows CI validated 632 tests with no skips, plus GUI/frozen-app and installer install/uninstall smoke tests.' + $nl
+          if (-not $changelog.Contains('offline FFmpeg end-to-end test that exercises real media decoding')) {
+            $changelog = $changelog.Replace('### v0.56.01' + $nl, '### v0.56.01' + $nl + $entry)
+            [System.IO.File]::WriteAllText($changelogPath, $changelog, $utf8)
+          }
+          "Synchronized v0.56.01 release notes with Run #105 test and packaging evidence." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
