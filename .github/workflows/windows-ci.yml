@@ -260,32 +260,32 @@ jobs:
           if ($si -lt 0 -or $ei -lt 0) { throw "Realtime mixer detector anchors missing." }
           if (-not $mixer.Contains("detector_frames = max(1, round(")) {
             $replacement = @'
-          # Detect speech in short windows rather than once for the whole device
-          # callback. This prevents ducking before speech begins or after it ends
-          # when a callback spans both silence and dubbed speech.
-          detector_frames = max(1, round(
-              self.sample_rate * self.settings.envelope_ms / 1000.0
-          ))
-          output = []
-          for block_start in range(0, original_frames, detector_frames):
-              block_end = min(original_frames, block_start + detector_frames)
-              sample_start = block_start * self.channels
-              sample_end = block_end * self.channels
-              window = dubbed[sample_start:sample_end]
-              rms = math.sqrt(sum(v * v for v in window) / max(1, len(window)))
-              target = self._duck_gain if rms >= self._threshold else 1.0
-              for frame_index in range(block_start, block_end):
-                  frame = frame_index * self.channels
-                  coeff = self._attack if target < self._envelope else self._release
-                  self._envelope = target + (self._envelope - target) * coeff
-                  mixed = [round(original[frame + c] * self._envelope + dubbed[frame + c] * self._dub_gain)
-                           for c in range(self.channels)]
-                  peak = max(abs(v) for v in mixed)
-                  if peak > self._limiter:
-                      scale = self._limiter / peak
-                      mixed = [round(v * scale) for v in mixed]
-                  output.extend(mixed)
-          return struct.pack("<" + "h" * len(output), *output)
+                  # Detect speech in short windows rather than once for the whole device
+                  # callback. This prevents ducking before speech begins or after it ends
+                  # when a callback spans both silence and dubbed speech.
+                  detector_frames = max(1, round(
+                      self.sample_rate * self.settings.envelope_ms / 1000.0
+                  ))
+                  output = []
+                  for block_start in range(0, original_frames, detector_frames):
+                      block_end = min(original_frames, block_start + detector_frames)
+                      sample_start = block_start * self.channels
+                      sample_end = block_end * self.channels
+                      window = dubbed[sample_start:sample_end]
+                      rms = math.sqrt(sum(v * v for v in window) / max(1, len(window)))
+                      target = self._duck_gain if rms >= self._threshold else 1.0
+                      for frame_index in range(block_start, block_end):
+                          frame = frame_index * self.channels
+                          coeff = self._attack if target < self._envelope else self._release
+                          self._envelope = target + (self._envelope - target) * coeff
+                          mixed = [round(original[frame + c] * self._envelope + dubbed[frame + c] * self._dub_gain)
+                                   for c in range(self.channels)]
+                          peak = max(abs(v) for v in mixed)
+                          if peak > self._limiter:
+                              scale = self._limiter / peak
+                              mixed = [round(v * scale) for v in mixed]
+                          output.extend(mixed)
+                  return struct.pack("<" + "h" * len(output), *output)
           '@
             $mixer = $mixer.Substring(0, $si) + $replacement.TrimEnd() + $nl + $mixer.Substring($ei + $end.Length)
             [System.IO.File]::WriteAllText($mixerPath, $mixer, $utf8)
@@ -295,18 +295,18 @@ jobs:
           if (-not $tests.Contains("test_ducking_detector_does_not_attenuate_audio_before_speech_window")) {
             $anchor = '    def test_silence_releases_ducking_and_reset_restores_state(self):'
             $newTest = @'
-          def test_ducking_detector_does_not_attenuate_audio_before_speech_window(self):
-              from src.dubbing.audio_mixer import RealtimePCMMixer
-              rate = 1000
-              cfg = MixSettings(duck_db=-24, speech_threshold_db=-40,
-                                attack_ms=5, release_ms=30, envelope_ms=10,
-                                limiter_ceiling_db=0)
-              mixer = RealtimePCMMixer(rate, 1, cfg)
-              original = struct.pack('<' + 'h' * 20, *([10000] * 20))
-              dubbed = struct.pack('<' + 'h' * 20, *([0] * 10 + [10000] * 10))
-              output = struct.unpack('<' + 'h' * 20, mixer.process(original, dubbed))
-              self.assertTrue(all(value == 10000 for value in output[:10]), output[:10])
-              self.assertLess(output[-1], 20000)
+                def test_ducking_detector_does_not_attenuate_audio_before_speech_window(self):
+                    from src.dubbing.audio_mixer import RealtimePCMMixer
+                    rate = 1000
+                    cfg = MixSettings(duck_db=-24, speech_threshold_db=-40,
+                                      attack_ms=5, release_ms=30, envelope_ms=10,
+                                      limiter_ceiling_db=0)
+                    mixer = RealtimePCMMixer(rate, 1, cfg)
+                    original = struct.pack('<' + 'h' * 20, *([10000] * 20))
+                    dubbed = struct.pack('<' + 'h' * 20, *([0] * 10 + [10000] * 10))
+                    output = struct.unpack('<' + 'h' * 20, mixer.process(original, dubbed))
+                    self.assertTrue(all(value == 10000 for value in output[:10]), output[:10])
+                    self.assertLess(output[-1], 20000)
 
           '@
             if (-not $tests.Contains($anchor)) { throw "Audio mixer test insertion anchor missing." }
