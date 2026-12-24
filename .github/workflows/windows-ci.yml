@@ -186,9 +186,38 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git apply patches/v0.56.00-qt-device-buffer.patch
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $qtPath = Join-Path $PWD "src/dubbing/qt_pcm_output.py"
+          $qt = [System.IO.File]::ReadAllText($qtPath)
+          $oldSignature = 'def __init__(self, buffer, *, sample_rate: int, channels: int = 2, device=None):'
+          $newSignature = 'def __init__(self, buffer, *, sample_rate: int, channels: int = 2, device=None,' + $nl + '                 device_buffer_ms: int = 120):'
+          if (-not $qt.Contains('device_buffer_ms: int = 120')) {
+            if (-not $qt.Contains($oldSignature)) { throw "QtPCMOutput constructor anchor missing." }
+            $qt = $qt.Replace($oldSignature, $newSignature)
+            $validation = '            raise ValueError("sample_rate must be positive and channels must be 1 or 2")'
+            $validationAdd = $validation + $nl + '        if (isinstance(device_buffer_ms, bool) or not isinstance(device_buffer_ms, int)' + $nl + '                or not 20 <= device_buffer_ms <= 500):' + $nl + '            raise ValueError("device_buffer_ms must be an integer from 20 to 500")'
+            if (-not $qt.Contains($validation)) { throw "QtPCMOutput validation anchor missing." }
+            $qt = $qt.Replace($validation, $validationAdd)
+            $sinkAnchor = '        self.sink = QAudioSink(selected_device, fmt)'
+            $sinkAdd = $sinkAnchor + $nl + '        # Bound the Qt/backend-side queue as well as the application FIFO. The' + $nl + '        # requested duration is converted to whole PCM frames so the byte' + $nl + '        # budget always preserves channel/sample alignment.' + $nl + '        self.device_buffer_ms = device_buffer_ms' + $nl + '        self.device_buffer_bytes = round(sample_rate * device_buffer_ms / 1000) * buffer.frame_bytes' + $nl + '        set_buffer_size = getattr(self.sink, "setBufferSize", None)' + $nl + '        if not callable(set_buffer_size):' + $nl + '            raise QtPCMOutputUnavailable("Qt audio sink does not expose setBufferSize()")' + $nl + '        try:' + $nl + '            set_buffer_size(self.device_buffer_bytes)' + $nl + '        except Exception as exc:' + $nl + '            raise QtPCMOutputUnavailable(' + $nl + '                f"Could not configure Qt audio buffer: {type(exc).__name__}"' + $nl + '            ) from exc'
+            if (-not $qt.Contains($sinkAnchor)) { throw "QtPCMOutput sink anchor missing." }
+            $qt = $qt.Replace($sinkAnchor, $sinkAdd)
+            [System.IO.File]::WriteAllText($qtPath, $qt, $utf8)
+          }
+          $testPath = Join-Path $PWD "tests/test_qt_pcm_output.py"
+          $testText = [System.IO.File]::ReadAllText($testPath)
+          if (-not $testText.Contains('def test_device_buffer_is_bounded_and_frame_aligned')) {
+            $fakeAnchor = '        self.processed_us = 0'
+            $fakeAdd = $fakeAnchor + $nl + '        self.buffer_size = None' + $nl + '    def setBufferSize(self, value):' + $nl + '        self.buffer_size = value'
+            if (-not $testText.Contains($fakeAnchor)) { throw "Fake QAudioSink anchor missing." }
+            $testText = $testText.Replace($fakeAnchor, $fakeAdd)
+            $testAnchor = '    def test_state_device_and_clean_stop_are_observable(self):'
+            $newTests = '    def test_device_buffer_is_bounded_and_frame_aligned(self):' + $nl + '        device, sink = FakeQtDevice(), FakeQAudioSink()' + $nl + '        buffer = PCMOutputBuffer(sample_rate=48000, channels=2)' + $nl + '        with patch.dict(sys.modules, self.modules(device, sink)):' + $nl + '            output = QtPCMOutput(buffer, sample_rate=48000, channels=2)' + $nl + '            self.assertEqual(output.device_buffer_ms, 120)' + $nl + '            self.assertEqual(output.device_buffer_bytes, 48000 * 2 * 2 * 120 // 1000)' + $nl + '            self.assertEqual(sink.buffer_size, output.device_buffer_bytes)' + $nl + $nl + '    def test_device_buffer_duration_rejects_unsafe_values(self):' + $nl + '        device, sink = FakeQtDevice(), FakeQAudioSink()' + $nl + '        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)' + $nl + '        with patch.dict(sys.modules, self.modules(device, sink)):' + $nl + '            for invalid in (True, 0, 19, 501, 120.0, "120"):' + $nl + '                with self.subTest(invalid=invalid):' + $nl + '                    with self.assertRaisesRegex(ValueError, "device_buffer_ms"):' + $nl + '                        QtPCMOutput(buffer, sample_rate=8000, channels=1,' + $nl + '                                    device_buffer_ms=invalid)' + $nl + $nl + $testAnchor
+            if (-not $testText.Contains($testAnchor)) { throw "QtPCMOutput test insertion anchor missing." }
+            $testText = $testText.Replace($testAnchor, $newTests)
+            [System.IO.File]::WriteAllText($testPath, $testText, $utf8)
+          }
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.00" + $nl, $utf8)
           $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
           $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.55.99"', '[string]$BundleVersion = "0.56.00"')
