@@ -1,3 +1,6 @@
+### v0.56.01
+- Stabilize the asynchronous capture-read-error regression test so it waits for controller readiness before triggering a reader exception, then verifies reconnect diagnostics and retry-budget exhaustion. No production playback behavior changed.
+
 ### v0.55.99
 - Flag queue backpressure when queue depth reaches 80% of the high-water mark, ahead of the existing fixed-depth/age/drop triggers.
 - Diagnostic-only: no queue limits, eviction policy, or playback scheduling behavior is changed.
