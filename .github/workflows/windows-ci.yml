@@ -624,6 +624,21 @@ jobs:
           if ((Get-Content -Raw VERSION).Trim() -ne '0.56.03') { throw 'VERSION is not 0.56.03.' }
           if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.03"')) { throw 'Installer version mismatch.' }
           "Verified v0.56.03 A/V arrival diagnostics and release metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.04 output queue diagnostics patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $patch = 'patches/v0.56.04-output-queue.patch'
+          if (-not (Test-Path -LiteralPath $patch -PathType Leaf)) { throw 'v0.56.04 patch file is missing.' }
+          & git apply --check $patch
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.04 source patch did not apply cleanly.' }
+          & git apply $patch
+          if ($LASTEXITCODE -ne 0) { throw 'git apply failed for v0.56.04.' }
+          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.04') { throw 'VERSION is not 0.56.04.' }
+          if (-not (Get-Content -Raw 'src/dubbing/qt_pcm_output.py').Contains('def queued_frames_estimate(self)')) { throw 'Qt output queue estimator missing.' }
+          if (-not (Get-Content -Raw 'src/ui/telemetry.py').Contains('not speaker latency')) { throw 'Queue estimate disclaimer missing.' }
+          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.04"')) { throw 'Installer version mismatch.' }
+          "Applied and verified v0.56.04 output queue diagnostics." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
