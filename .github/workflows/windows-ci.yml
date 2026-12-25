@@ -624,32 +624,6 @@ jobs:
           if ((Get-Content -Raw VERSION).Trim() -ne '0.56.03') { throw 'VERSION is not 0.56.03.' }
           if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.03"')) { throw 'Installer version mismatch.' }
           "Verified v0.56.03 A/V arrival diagnostics and release metadata." >> $env:GITHUB_STEP_SUMMARY
-      - name: Verify v0.56.02 health diagnostics before build
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $telemetry = Get-Content -Raw 'src/ui/telemetry.py'
-          $window = Get-Content -Raw 'src/ui/main_window.py'
-          $tests = Get-Content -Raw 'tests/test_ui_telemetry.py'
-          if (-not $telemetry.Contains('def pipeline_health_state(')) { throw 'Pipeline health classifier missing after source restore.' }
-          if (-not $window.Contains('pipelineHealth')) { throw 'MainWindow health indicator missing after source restore.' }
-          if (-not $tests.Contains('test_pipeline_health_classifies_waiting_healthy_warning_and_critical')) { throw 'Pipeline health regression tests missing.' }
-          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.02') { throw 'VERSION is not 0.56.02.' }
-          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.02"')) { throw 'Installer version mismatch.' }
-          "Verified v0.56.02 diagnostics and installer metadata." >> $env:GITHUB_STEP_SUMMARY
-      - name: Verify v0.56.02 health diagnostics before build
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $telemetry = Get-Content -Raw 'src/ui/telemetry.py'
-          $window = Get-Content -Raw 'src/ui/main_window.py'
-          $tests = Get-Content -Raw 'tests/test_ui_telemetry.py'
-          if (-not $telemetry.Contains('def pipeline_health_state(')) { throw 'Pipeline health classifier missing after source restore.' }
-          if (-not $window.Contains('pipelineHealth')) { throw 'MainWindow health indicator missing after source restore.' }
-          if (-not $tests.Contains('test_pipeline_health_classifies_waiting_healthy_warning_and_critical')) { throw 'Pipeline health regression tests missing.' }
-          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.02') { throw 'VERSION is not 0.56.02.' }
-          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.02"')) { throw 'Installer version mismatch.' }
-          "Verified v0.56.02 diagnostics and installer metadata." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
