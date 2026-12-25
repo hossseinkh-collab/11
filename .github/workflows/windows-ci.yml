@@ -405,7 +405,7 @@ jobs:
           $windowPath = Join-Path $PWD 'src/ui/main_window.py'
           $window = [System.IO.File]::ReadAllText($windowPath)
           if (-not $window.Contains('pipeline_health_state')) {
-            $oldImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry)'
+            $oldImport = 'from src.ui.telemetry import bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry'
             $newImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry,' + $nl + '    pipeline_health_state)'
             if (-not $window.Contains($oldImport)) { throw 'MainWindow telemetry import anchor missing.' }
             $window = $window.Replace($oldImport, $newImport)
@@ -427,7 +427,7 @@ jobs:
           $telemetryTestPath = Join-Path $PWD 'tests/test_ui_telemetry.py'
           $telemetryTests = [System.IO.File]::ReadAllText($telemetryTestPath)
           if (-not $telemetryTests.Contains('pipeline_health_state')) {
-            $oldTestImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry)'
+            $oldTestImport = 'from src.ui.telemetry import bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry'
             $newTestImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry,' + $nl + '    pipeline_health_state)'
             if (-not $telemetryTests.Contains($oldTestImport)) { throw 'Telemetry test import anchor missing.' }
             $telemetryTests = $telemetryTests.Replace($oldTestImport, $newTestImport)
