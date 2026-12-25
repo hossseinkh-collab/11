@@ -1,0 +1,184 @@
+--- a/src/dubbing/qt_pcm_output.py
++++ b/src/dubbing/qt_pcm_output.py
+@@ -131 +131,2 @@
+         self._playback_clock_error = None
++        self._queue_estimate_error = None
+@@ -207,0 +209,30 @@
++    @property
++    def queued_frames_estimate(self) -> int:
++        """Estimate frames queued in the app FIFO, QIODevice and Qt sink.
++
++        This is a software/backend queue estimate, not a DAC presentation
++        timestamp. QAudioSink buffer occupancy is sampled from bufferSize and
++        bytesFree; the application FIFO and partial QIODevice bytes are added.
++        """
++        try:
++            size = self.sink.bufferSize()
++            free = self.sink.bytesFree()
++            if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (size, free)):
++                raise ValueError("Qt returned non-numeric output buffer metrics")
++            if size < 0 or free < 0:
++                raise ValueError("Qt returned negative output buffer metrics")
++            device_bytes = max(0, int(size) - int(free))
++            self._queue_estimate_error = None
++            pending_bytes = len(self.device._pending)
++            frame_bytes = self.buffer.frame_bytes
++            return (self.buffer.buffered_frames +
++                    (pending_bytes + frame_bytes - 1) // frame_bytes +
++                    device_bytes // frame_bytes)
++        except Exception as exc:
++            self._queue_estimate_error = str(exc)
++            return 0
++
++    @property
++    def queue_estimate_error(self):
++        return getattr(self, "_queue_estimate_error", None)
++
+--- a/src/dubbing/pcm_playback_coordinator.py
++++ b/src/dubbing/pcm_playback_coordinator.py
+@@ -44,0 +45,2 @@
++    output_queued_frames_estimate: int = 0
++    output_queue_estimate_error: str | None = None
+@@ -309,0 +312,2 @@
++        output_queued_frames_estimate = 0
++        output_queue_estimate_error = None
+@@ -325,0 +330,15 @@
++            try:
++                queued_value = getattr(output, "queued_frames_estimate", 0)
++                queued_value = queued_value() if callable(queued_value) else queued_value
++                if isinstance(queued_value, bool):
++                    raise ValueError("boolean output queue estimate")
++                output_queued_frames_estimate = max(0, int(queued_value))
++            except (TypeError, ValueError, OverflowError):
++                output_queue_estimate_error = "InvalidOutputQueueEstimate"
++            queue_error = getattr(output, "queue_estimate_error", None)
++            try:
++                queue_error = queue_error() if callable(queue_error) else queue_error
++            except Exception:
++                queue_error = "OutputQueueEstimateReadError"
++            if queue_error:
++                output_queue_estimate_error = " ".join(str(queue_error).split())[:120]
+@@ -349 +369,2 @@
+-                                   output_processed_frames, output_clock_error)
++                                   output_processed_frames, output_clock_error,
++                                   output_queued_frames_estimate, output_queue_estimate_error)
+--- a/src/ui/telemetry.py
++++ b/src/ui/telemetry.py
+@@ -205,0 +206,14 @@
++    queued_frames = getattr(stats, "output_queued_frames_estimate", None)
++    if queued_frames is not None:
++        try:
++            if isinstance(queued_frames, bool):
++                raise ValueError("boolean output queue estimate")
++            queued_frames = max(0, int(queued_frames))
++            queue_ms = queued_frames * 1000.0 / rate
++            details.append(f"queued est. {queue_ms:.0f}ms (backend queue, not speaker latency)")
++        except (TypeError, ValueError, OverflowError):
++            details.append("queued estimate unavailable")
++    queue_estimate_error = getattr(stats, "output_queue_estimate_error", None)
++    if queue_estimate_error:
++        safe_queue_error = " ".join(str(queue_estimate_error).split())[:80]
++        details.append(f"queue estimate error {safe_queue_error}")
+--- a/tests/test_qt_pcm_output.py
++++ b/tests/test_qt_pcm_output.py
+@@ -65,0 +66,5 @@
++        self.free_bytes = 0
++    def bufferSize(self):
++        return self.buffer_size
++    def bytesFree(self):
++        return self.free_bytes
+@@ -117,0 +123,21 @@
++    def test_queued_frames_estimate_combines_fifo_pending_and_qt_backend(self):
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            output = QtPCMOutput(buffer, sample_rate=8000, channels=1)
++            buffer.push(b"\x01\x00" * 10)
++            sink.free_bytes = sink.buffer_size - 20  # ten mono PCM16 frames
++            self.assertEqual(output.queued_frames_estimate, 20)
++            buffer.clear()
++            output.device._pending.extend(b"\x00")
++            self.assertEqual(output.queued_frames_estimate, 11)
++
++    def test_queued_frames_estimate_handles_invalid_backend_metrics(self):
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            output = QtPCMOutput(buffer, sample_rate=8000, channels=1)
++            sink.bytesFree = lambda: -1
++            self.assertEqual(output.queued_frames_estimate, 0)
++            self.assertIn("negative", output.queue_estimate_error)
++
+--- a/tests/test_pcm_playback_coordinator.py
++++ b/tests/test_pcm_playback_coordinator.py
+@@ -36,0 +37,2 @@
++        self.queued_frames_estimate = 456
++        self.queue_estimate_error = None
+@@ -125,0 +128,2 @@
++        self.assertEqual(coordinator.stats.output_queued_frames_estimate, 456)
++        self.assertIsNone(coordinator.stats.output_queue_estimate_error)
+--- a/tests/test_ui_telemetry.py
++++ b/tests/test_ui_telemetry.py
+@@ -287,0 +288,20 @@
++
++
++class PCMOutputQueueEstimateTelemetryTests(unittest.TestCase):
++    def test_queue_estimate_is_labeled_as_backend_not_speaker_latency(self):
++        stats = SimpleNamespace(buffered_frames=0, dropped_frames=0, underrun_frames=0,
++            sample_rate=8000, output_queued_frames_estimate=800,
++            output_queue_estimate_error=None)
++        from src.ui.telemetry import format_pcm_telemetry
++        text = format_pcm_telemetry(stats, running=True, selected=True)
++        self.assertIn("queued est. 100ms", text)
++        self.assertIn("not speaker latency", text)
++
++    def test_invalid_queue_estimate_is_safely_reported(self):
++        stats = SimpleNamespace(buffered_frames=0, dropped_frames=0, underrun_frames=0,
++            sample_rate=8000, output_queued_frames_estimate=True,
++            output_queue_estimate_error="backend\nread failed")
++        from src.ui.telemetry import format_pcm_telemetry
++        text = format_pcm_telemetry(stats, running=True, selected=True)
++        self.assertIn("queued estimate unavailable", text)
++        self.assertIn("backend read failed", text)
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.56.03
++0.56.04
+--- a/README.md
++++ b/README.md
+@@ -1 +1 @@
+-**Version: 0.56.03** — Adds explicit A/V packet-arrival skew and jitter diagnostics; these are not renderer presentation synchronization.
++**Version: 0.56.04** — Adds a Qt/backend output-queue estimate alongside the processed-frame clock; it is not a hardware speaker/DAC latency measurement.
+@@ -94,4 +94,4 @@
+-### Validation snapshot (v0.56.03)
+-- Windows QA, GUI smoke, frozen application smoke, and installer install/uninstall checks are validated by the v0.56.03 workflow run.
+-- A/V telemetry reports paired audio/video packet-arrival skew, jitter, and stale observations; it is diagnostic only and is not frame-accurate presentation sync.
+-- Live provider calls, physical-device audio behavior, IPTV compatibility, and frame-accurate A/V synchronization remain unverified.
++### Validation snapshot (v0.56.04)
++- Windows QA, GUI smoke, frozen application smoke, and installer install/uninstall checks are validated by the v0.56.04 workflow run.
++- PCM telemetry estimates frames in the application FIFO, QIODevice partial-byte buffer, and Qt backend buffer; it is not a DAC timestamp or measured speaker latency.
++- A/V packet-arrival telemetry remains diagnostic only; live provider calls, physical-device audio behavior, IPTV compatibility, and frame-accurate A/V synchronization remain unverified.
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,0 +1,5 @@
++### v0.56.04
++- Estimate queued PCM frames across the application FIFO, QIODevice partial-byte buffer, and Qt backend buffer using QAudioSink bufferSize/bytesFree.
++- Surface estimated backend queue duration beside Qt processed frames, explicitly distinguishing it from speaker/DAC latency or presentation timestamps.
++- Add regression coverage for queue composition, malformed backend metrics, coordinator propagation, and UI labeling.
++
+--- a/packaging/LiveDubbing.iss
++++ b/packaging/LiveDubbing.iss
+@@ -2 +2 @@
+-#define AppVersion "0.56.03"
++#define AppVersion "0.56.04"
+--- a/scripts/restore_source_bundle.ps1
++++ b/scripts/restore_source_bundle.ps1
+@@ -4 +4 @@
+-    [string]$BundleVersion = "0.56.03"
++    [string]$BundleVersion = "0.56.04"
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -11 +11 @@
+-# restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.03"
++# restore_source_bundle.ps1 -RepositoryRoot $PWD -BundleVersion "0.56.04"
