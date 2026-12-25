@@ -630,10 +630,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $patch = 'patches/v0.56.04-output-queue.patch'
           if (-not (Test-Path -LiteralPath $patch -PathType Leaf)) { throw 'v0.56.04 patch file is missing.' }
-          & git apply --check $patch
+          $normalizePaths = @('src/dubbing/qt_pcm_output.py','src/dubbing/pcm_playback_coordinator.py','src/ui/telemetry.py','tests/test_qt_pcm_output.py','tests/test_pcm_playback_coordinator.py','tests/test_ui_telemetry.py','VERSION','README.md','CHANGELOG.md','packaging/LiveDubbing.iss','scripts/restore_source_bundle.ps1','.github/workflows/tests.yml')
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          foreach ($relative in $normalizePaths) {
+            $target = Join-Path $PWD $relative
+            $normalized = [System.IO.File]::ReadAllText($target).Replace("`r`n", "`n")
+            [System.IO.File]::WriteAllText($target, $normalized, $utf8)
+          }
+          & patch -p1 --dry-run -i $patch
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.04 source patch did not apply cleanly.' }
-          & git apply $patch
-          if ($LASTEXITCODE -ne 0) { throw 'git apply failed for v0.56.04.' }
+          & patch -p1 -i $patch
+          if ($LASTEXITCODE -ne 0) { throw 'patch command failed for v0.56.04.' }
           if ((Get-Content -Raw VERSION).Trim() -ne '0.56.04') { throw 'VERSION is not 0.56.04.' }
           if (-not (Get-Content -Raw 'src/dubbing/qt_pcm_output.py').Contains('def queued_frames_estimate(self)')) { throw 'Qt output queue estimator missing.' }
           if (-not (Get-Content -Raw 'src/ui/telemetry.py').Contains('not speaker latency')) { throw 'Queue estimate disclaimer missing.' }
