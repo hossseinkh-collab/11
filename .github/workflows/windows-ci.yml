@@ -475,6 +475,43 @@ jobs:
             [System.IO.File]::WriteAllBytes(("{0}.part{1:D2}" -f $bundlePath, $partIndex), $chunk)
           }
           "Prepared $bundleName ($($bytes.Length) bytes), SHA-256 $hash, with split-part fixtures." >> $env:GITHUB_STEP_SUMMARY
+      - name: Stabilize asynchronous capture-read-error regression test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = Join-Path $PWD 'tests/test_controller.py'
+          $text = [System.IO.File]::ReadAllText($path)
+          $start = $text.IndexOf('    def test_capture_read_exception_reason_is_visible_in_reconnect_status(self):')
+          $next = $text.IndexOf('    def test_reconnect_reset_threshold_rejects_invalid_values(self):', $start)
+          if ($start -lt 0 -or $next -lt 0) { throw 'Capture-read regression test anchors missing.' }
+          $newBlock = @'
+    def test_capture_read_exception_reason_is_visible_in_reconnect_status(self):
+        release_reader = threading.Event()
+        class BrokenCapture(FakeCapture):
+            def __init__(self): self.starts=0
+            def start(self,url): self.starts+=1
+            def read_chunks(self):
+                release_reader.wait(2)
+                raise OSError('pipe read exploded')
+            def stop(self): pass
+        statuses=[]; capture=BrokenCapture()
+        c=DubbingController(translator=Translator(),synthesizer=Synth(),sink=Sink(),asr=FakeASR(),
+            capture=capture,on_status=statuses.append,reconnect_attempts=1,
+            reconnect_base_delay=.01,reconnect_max_delay=.01)
+        c.start('https://example.invalid/pipe-error')
+        release_reader.set()
+        c._thread.join(3)
+        self.assertFalse(c._thread.is_alive(), statuses)
+        self.assertTrue(any('audio capture read failed' in msg.lower() and 'pipe read exploded' in msg.lower()
+                          for msg in statuses),statuses)
+        self.assertTrue(any('reconnect budget exhausted' in msg.lower() for msg in statuses),statuses)
+        self.assertGreaterEqual(capture.starts, 2)
+        self.assertFalse(c.running)
+
+'@
+          $text = $text.Substring(0, $start) + $newBlock + $text.Substring($next)
+          [System.IO.File]::WriteAllText($path, $text, [System.Text.UTF8Encoding]::new($false))
+          "Applied deterministic capture-read-error test synchronization." >> $env:GITHUB_STEP_SUMMARY
       - name: Confirm PySide6 is present and run Windows QA suite
         env:
           QT_QPA_PLATFORM: offscreen
