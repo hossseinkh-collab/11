@@ -396,7 +396,7 @@ jobs:
             '            or queue_wait >= 2.0 or oldest >= 2.0 or translation >= 3.0',
             '            or synthesis >= 2.5 or schedule_late >= 1.5 or latency >= 6.0):',
             '        return "warning"',
-            '        return "healthy"'
+            '    return "healthy"'
           ) -join $nl
             if (-not $telemetry.Contains($anchor)) { throw 'Telemetry helper insertion anchor missing.' }
             $telemetry = $telemetry.Replace($anchor, $helper + $nl + $anchor)
