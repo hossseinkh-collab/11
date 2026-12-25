@@ -1,6 +1,6 @@
 --- a/src/dubbing/qt_pcm_output.py
 +++ b/src/dubbing/qt_pcm_output.py
-@@ -130,0 +131 @@
+@@ -130,1 +130,2 @@
          self._playback_clock_error = None
 +        self._queue_estimate_error = None
 @@ -206,0 +208,30 @@
