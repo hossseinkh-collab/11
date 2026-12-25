@@ -1,6 +1,6 @@
 # Live Dubbing
 
-**Version: 0.55.99** — Pipeline telemetry now detects queue pressure at 80% of the observed high-water mark, before the queue reaches its hard limit.
+**Version: 0.56.01 (candidate)** — Windowed realtime duck detection is staged in Windows CI. The latest hosted Windows run (#115) failed; this release is not yet validated or installer-ready.
 
 ## Latest verified code delta — v0.55.99
 
