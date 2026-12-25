@@ -412,14 +412,14 @@ jobs:
           }
           if (-not $window.Contains('self.pipeline_hint.setProperty("pipelineHealth", health)')) {
             $uiAnchor = '        coordinator_stats = self._pcm_coordinator.stats if self._pcm_coordinator else None'
-            $uiBlock = @'
-                    health = pipeline_health_state(stats, capture_stalled=capture_stalled)
-                    health_labels = {"waiting": "WAITING", "healthy": "HEALTHY", "warning": "WARNING", "critical": "CRITICAL"}
-                    self.pipeline_hint.setProperty("pipelineHealth", health)
-                    self.pipeline_hint.setText(f"[{health_labels[health]}] {bottleneck_hint(stats)}")
-                    self.pipeline_hint.style().unpolish(self.pipeline_hint)
-                    self.pipeline_hint.style().polish(self.pipeline_hint)
-            '@
+            $uiBlock = @(
+              '        health = pipeline_health_state(stats, capture_stalled=capture_stalled)',
+              '        health_labels = {"waiting": "WAITING", "healthy": "HEALTHY", "warning": "WARNING", "critical": "CRITICAL"}',
+              '        self.pipeline_hint.setProperty("pipelineHealth", health)',
+              '        self.pipeline_hint.setText(f"[{health_labels[health]}] {bottleneck_hint(stats)}")',
+              '        self.pipeline_hint.style().unpolish(self.pipeline_hint)',
+              '        self.pipeline_hint.style().polish(self.pipeline_hint)'
+            ) -join $nl
             if (-not $window.Contains($uiAnchor)) { throw 'MainWindow telemetry refresh anchor missing.' }
             $window = $window.Replace($uiAnchor, $uiBlock + $nl + $uiAnchor)
             [System.IO.File]::WriteAllText($windowPath, $window, $utf8)
