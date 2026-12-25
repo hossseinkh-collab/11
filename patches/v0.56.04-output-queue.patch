@@ -1,9 +1,9 @@
 --- a/src/dubbing/qt_pcm_output.py
 +++ b/src/dubbing/qt_pcm_output.py
-@@ -131 +131,2 @@
+@@ -130,0 +131 @@
          self._playback_clock_error = None
 +        self._queue_estimate_error = None
-@@ -207,0 +209,30 @@
+@@ -206,0 +208,30 @@
 +    @property
 +    def queued_frames_estimate(self) -> int:
 +        """Estimate frames queued in the app FIFO, QIODevice and Qt sink.
@@ -39,10 +39,10 @@
 @@ -44,0 +45,2 @@
 +    output_queued_frames_estimate: int = 0
 +    output_queue_estimate_error: str | None = None
-@@ -309,0 +312,2 @@
+@@ -308,0 +311,2 @@
 +        output_queued_frames_estimate = 0
 +        output_queue_estimate_error = None
-@@ -325,0 +330,15 @@
+@@ -324,0 +329,15 @@
 +            try:
 +                queued_value = getattr(output, "queued_frames_estimate", 0)
 +                queued_value = queued_value() if callable(queued_value) else queued_value
@@ -58,13 +58,13 @@
 +                queue_error = "OutputQueueEstimateReadError"
 +            if queue_error:
 +                output_queue_estimate_error = " ".join(str(queue_error).split())[:120]
-@@ -349 +369,2 @@
+@@ -350 +369,2 @@
 -                                   output_processed_frames, output_clock_error)
 +                                   output_processed_frames, output_clock_error,
 +                                   output_queued_frames_estimate, output_queue_estimate_error)
 --- a/src/ui/telemetry.py
 +++ b/src/ui/telemetry.py
-@@ -205,0 +206,14 @@
+@@ -204,0 +205,14 @@
 +    queued_frames = getattr(stats, "output_queued_frames_estimate", None)
 +    if queued_frames is not None:
 +        try:
@@ -81,7 +81,7 @@
 +        details.append(f"queue estimate error {safe_queue_error}")
 --- a/tests/test_qt_pcm_output.py
 +++ b/tests/test_qt_pcm_output.py
-@@ -65,0 +66,5 @@
+@@ -64,0 +65,5 @@
 +        self.free_bytes = 0
 +    def bufferSize(self):
 +        return self.buffer_size
@@ -111,15 +111,15 @@
 +
 --- a/tests/test_pcm_playback_coordinator.py
 +++ b/tests/test_pcm_playback_coordinator.py
-@@ -36,0 +37,2 @@
+@@ -35,0 +36,2 @@
 +        self.queued_frames_estimate = 456
 +        self.queue_estimate_error = None
-@@ -125,0 +128,2 @@
+@@ -124,0 +127,2 @@
 +        self.assertEqual(coordinator.stats.output_queued_frames_estimate, 456)
 +        self.assertIsNone(coordinator.stats.output_queue_estimate_error)
 --- a/tests/test_ui_telemetry.py
 +++ b/tests/test_ui_telemetry.py
-@@ -287,0 +288,20 @@
+@@ -286,0 +287,20 @@
 +
 +
 +class PCMOutputQueueEstimateTelemetryTests(unittest.TestCase):
