@@ -637,6 +637,7 @@ jobs:
             $normalized = [System.IO.File]::ReadAllText($target).Replace("`r`n", "`n")
             [System.IO.File]::WriteAllText($target, $normalized, $utf8)
           }
+          Write-Output 'v0.56.04 retry after hunk correction'
           bash -lc 'patch -p1 --dry-run -i patches/v0.56.04-output-queue.patch'
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.04 source patch did not apply cleanly.' }
           bash -lc 'patch -p1 -i patches/v0.56.04-output-queue.patch'
