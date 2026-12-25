@@ -363,6 +363,137 @@ jobs:
             throw 'Native command exit-guard test anchor missing; refusing an unverified patch.'
           }
           "Synchronized v0.56.01 release notes with Run #105 test and packaging evidence." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.02 pipeline health diagnostics and release metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $telemetryPath = Join-Path $PWD 'src/ui/telemetry.py'
+          $telemetry = [System.IO.File]::ReadAllText($telemetryPath)
+          if (-not $telemetry.Contains('def pipeline_health_state(')) {
+            $anchor = 'def bottleneck_hint(stats):'
+            $helper = @'
+def pipeline_health_state(stats, *, capture_stalled=False):
+    """Classify current pipeline telemetry for a concise, non-invasive UI status."""
+    if capture_stalled:
+        return "critical"
+    if stats is None:
+        return "waiting"
+    depth = int(_number(getattr(stats, "queue_depth", 0)))
+    high = int(_number(getattr(stats, "queue_high_watermark", 0)))
+    queue_wait = _number(getattr(stats, "average_queue_wait_seconds", 0))
+    oldest = _number(getattr(stats, "oldest_queue_age_seconds", 0))
+    translation = _number(getattr(stats, "average_translation_seconds", 0))
+    synthesis = _number(getattr(stats, "average_synthesis_seconds", 0))
+    latency = _number(getattr(stats, "average_latency_seconds", 0))
+    schedule_late = _number(getattr(stats, "average_schedule_lateness_seconds", 0))
+    overflow = _count(getattr(stats, "dropped_queue_overflow", 0))
+    stale = _count(getattr(stats, "dropped_queue_stale", 0))
+    if overflow or depth >= 6 or queue_wait >= 4.0 or oldest >= 5.0 or latency >= 12.0:
+        return "critical"
+    if ((high and depth >= max(1, math.ceil(high * 0.8))) or stale
+            or queue_wait >= 2.0 or oldest >= 2.0 or translation >= 3.0
+            or synthesis >= 2.5 or schedule_late >= 1.5 or latency >= 6.0):
+        return "warning"
+    return "healthy"
+
+
+'@
+            if (-not $telemetry.Contains($anchor)) { throw 'Telemetry helper insertion anchor missing.' }
+            $telemetry = $telemetry.Replace($anchor, $helper + $anchor)
+            [System.IO.File]::WriteAllText($telemetryPath, $telemetry, $utf8)
+          }
+          $windowPath = Join-Path $PWD 'src/ui/main_window.py'
+          $window = [System.IO.File]::ReadAllText($windowPath)
+          if (-not $window.Contains('pipeline_health_state')) {
+            $oldImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry)'
+            $newImport = 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry,' + $nl + '    pipeline_health_state)'
+            if (-not $window.Contains($oldImport)) { throw 'MainWindow telemetry import anchor missing.' }
+            $window = $window.Replace($oldImport, $newImport)
+          }
+          if (-not $window.Contains('self.pipeline_hint.setProperty("pipelineHealth", health)')) {
+            $uiAnchor = '        coordinator_stats = self._pcm_coordinator.stats if self._pcm_coordinator else None'
+            $uiBlock = @'
+        health = pipeline_health_state(stats, capture_stalled=capture_stalled)
+        health_labels = {"waiting": "WAITING", "healthy": "HEALTHY", "warning": "WARNING", "critical": "CRITICAL"}
+        self.pipeline_hint.setProperty("pipelineHealth", health)
+        self.pipeline_hint.setText(f"[{health_labels[health]}] {bottleneck_hint(stats)}")
+        self.pipeline_hint.style().unpolish(self.pipeline_hint)
+        self.pipeline_hint.style().polish(self.pipeline_hint)
+'@
+            if (-not $window.Contains($uiAnchor)) { throw 'MainWindow telemetry refresh anchor missing.' }
+            $window = $window.Replace($uiAnchor, $uiBlock + $nl + $uiAnchor)
+            [System.IO.File]::WriteAllText($windowPath, $window, $utf8)
+          }
+          $telemetryTestPath = Join-Path $PWD 'tests/test_ui_telemetry.py'
+          $telemetryTests = [System.IO.File]::ReadAllText($telemetryTestPath)
+          if (-not $telemetryTests.Contains('pipeline_health_state')) {
+            $telemetryTests = $telemetryTests.Replace('from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry)', 'from src.ui.telemetry import (bottleneck_hint, format_pipeline_telemetry, format_pcm_telemetry,' + $nl + '    pipeline_health_state)')
+          }
+          if (-not $telemetryTests.Contains('test_pipeline_health_classifies_waiting_healthy_warning_and_critical')) {
+            $testAnchor = '    def test_empty_stats_message(self):'
+            $testBlock = @'
+    def test_pipeline_health_classifies_waiting_healthy_warning_and_critical(self):
+        self.assertEqual(pipeline_health_state(None), "waiting")
+        self.assertEqual(pipeline_health_state(self.stats()), "healthy")
+        self.assertEqual(pipeline_health_state(self.stats(average_translation_seconds=3.5)), "warning")
+        self.assertEqual(pipeline_health_state(self.stats(dropped_queue_overflow=1)), "critical")
+        self.assertEqual(pipeline_health_state(None, capture_stalled=True), "critical")
+
+    def test_pipeline_health_uses_queue_pressure_and_latency_thresholds(self):
+        self.assertEqual(pipeline_health_state(self.stats(queue_depth=4, queue_high_watermark=5)), "warning")
+        self.assertEqual(pipeline_health_state(self.stats(average_latency_seconds=13.0)), "critical")
+
+'@
+            if (-not $telemetryTests.Contains($testAnchor)) { throw 'Telemetry test insertion anchor missing.' }
+            $telemetryTests = $telemetryTests.Replace($testAnchor, $testBlock + $testAnchor)
+          }
+          [System.IO.File]::WriteAllText($telemetryTestPath, $telemetryTests, $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.02' + $nl, $utf8)
+          $issPath = Join-Path $PWD 'packaging/LiveDubbing.iss'
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.01"', 'AppVersion "0.56.02"')
+          if (-not $iss.Contains('AppVersion "0.56.02"')) { throw 'Installer AppVersion did not synchronize.' }
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $restorerPath = Join-Path $PWD 'scripts/restore_source_bundle.ps1'
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.01"', '[string]$BundleVersion = "0.56.02"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $testsWorkflowPath = Join-Path $PWD '.github/workflows/tests.yml'
+          $testsWorkflow = [System.IO.File]::ReadAllText($testsWorkflowPath).Replace('BundleVersion "0.56.01"', 'BundleVersion "0.56.02"')
+          [System.IO.File]::WriteAllText($testsWorkflowPath, $testsWorkflow, $utf8)
+          $readmePath = Join-Path $PWD 'README.md'
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = [regex]::Replace($readme, '^\*\*Version: 0\.56\.01\*\*[^\r\n]*', '**Version: 0.56.02** — Pipeline health telemetry classifies waiting, healthy, warning, and critical states without changing runtime scheduling.', [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $snapshot = @(
+            '### Validation snapshot (v0.56.02)',
+            '- Pipeline health diagnostics classify queue pressure, dropped segments, stage timings, latency, scheduling lateness, and capture stalls; the status is informational and does not alter playback.',
+            '- Windows QA, PySide6 GUI smoke, frozen application smoke, and installer install/uninstall results are recorded by this workflow run after it completes.',
+            '- Live provider calls, physical-device audio behavior, IPTV stream compatibility, and frame-accurate A/V synchronization are not inferred from CI tests.'
+          ) -join $nl
+          if (-not $readme.Contains('### Validation snapshot (v0.56.02)')) {
+            $readme = [regex]::Replace($readme, '(?m)^### Validation snapshot \(v0\.56\.01\)', $snapshot + $nl + $nl + '### Validation snapshot (v0.56.01)', 1)
+          }
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD 'CHANGELOG.md'
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith('### v0.56.02')) {
+            $entry = '### v0.56.02' + $nl + '- Add a four-state pipeline health classifier (waiting / healthy / warning / critical) using queue pressure, drop counters, stage timings, latency, scheduling lateness, and capture-stall state.' + $nl + '- Surface the health state in the main window telemetry hint as a stable pipelineHealth property for UI automation.' + $nl + '- Add regression tests for health transitions and critical thresholds; diagnostics do not change scheduling or buffering policy.' + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+          "Applied v0.56.02 pipeline health diagnostics and synchronized Installer/source metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Verify v0.56.02 health diagnostics before build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $telemetry = Get-Content -Raw 'src/ui/telemetry.py'
+          $window = Get-Content -Raw 'src/ui/main_window.py'
+          $tests = Get-Content -Raw 'tests/test_ui_telemetry.py'
+          if (-not $telemetry.Contains('def pipeline_health_state(')) { throw 'Pipeline health classifier missing after source restore.' }
+          if (-not $window.Contains('pipelineHealth')) { throw 'MainWindow health indicator missing after source restore.' }
+          if (-not $tests.Contains('test_pipeline_health_classifies_waiting_healthy_warning_and_critical')) { throw 'Pipeline health regression tests missing.' }
+          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.02') { throw 'VERSION is not 0.56.02.' }
+          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.02"')) { throw 'Installer version mismatch.' }
+          "Verified v0.56.02 diagnostics and installer metadata." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
