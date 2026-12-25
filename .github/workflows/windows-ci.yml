@@ -476,6 +476,154 @@ jobs:
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
           "Applied v0.56.02 pipeline health diagnostics and synchronized Installer/source metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.03 A/V arrival diagnostics and release metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $telemetryPath = Join-Path $PWD 'src/ui/telemetry.py'
+          $telemetry = [System.IO.File]::ReadAllText($telemetryPath)
+          if (-not $telemetry.Contains('def format_av_arrival_skew(')) {
+            $helperLines = @(
+              'def format_av_arrival_skew(snapshot):',
+              '    """Format packet/capture arrival skew; never imply renderer presentation sync."""',
+              '    if snapshot is None:',
+              '        return "A/V arrival: waiting for paired observations · arrival-only diagnostic"',
+              '    try:',
+              '        status = str(getattr(snapshot, "status", "")).lower()',
+              '        median = float(getattr(snapshot, "median_skew_seconds"))',
+              '        mad = float(getattr(snapshot, "median_absolute_deviation_seconds"))',
+              '        latest = float(getattr(snapshot, "latest_skew_seconds"))',
+              '        age = float(getattr(snapshot, "sample_age_seconds", 0.0))',
+              '        values = (median, mad, latest, age)',
+              '        if any(isinstance(v, bool) or not math.isfinite(v) for v in values) or mad < 0 or age < 0:',
+              '            raise ValueError("invalid A/V arrival metric")',
+              '        if status == "stale":',
+              '            return f"A/V arrival: stale · last pair {age:.1f}s ago · arrival-only diagnostic"',
+              '        if status not in {"ok", "warning"}:',
+              '            raise ValueError("unknown A/V arrival status")',
+              '        label = "warning" if status == "warning" else "ok"',
+              '        return (f"A/V arrival: {label} · median {median * 1000:+.0f}ms · "',
+              '                f"jitter MAD {mad * 1000:.0f}ms · latest {latest * 1000:+.0f}ms · arrival-only")',
+              '    except (AttributeError, TypeError, ValueError, OverflowError):',
+              '        return "A/V arrival: metrics unavailable · arrival-only diagnostic"'
+            ) -join $nl
+            [System.IO.File]::WriteAllText($telemetryPath, $telemetry.TrimEnd() + $nl + $nl + $helperLines + $nl, $utf8)
+          }
+          $windowPath = Join-Path $PWD 'src/ui/main_window.py'
+          $window = [System.IO.File]::ReadAllText($windowPath)
+          if (-not $window.Contains('format_av_arrival_skew')) {
+            $importOld = '    pipeline_health_state)'
+            $importNew = '    pipeline_health_state, format_av_arrival_skew)'
+            if (-not $window.Contains($importOld)) { throw 'MainWindow A/V telemetry import anchor missing.' }
+            $window = $window.Replace($importOld, $importNew)
+          }
+          if (-not $window.Contains('self.av_sync_telemetry = QLabel(')) {
+            $labelAnchor = '        layout.addWidget(self.pipeline_hint)'
+            $labelBlock = @(
+              '        self.av_sync_telemetry = QLabel("A/V arrival: waiting for paired observations · arrival-only diagnostic")',
+              '        self.av_sync_telemetry.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)',
+              '        layout.addWidget(self.av_sync_telemetry)'
+            ) -join $nl
+            if (-not $window.Contains($labelAnchor)) { throw 'MainWindow A/V telemetry label anchor missing.' }
+            $window = $window.Replace($labelAnchor, $labelAnchor + $nl + $labelBlock)
+          }
+          if (-not $window.Contains('format_av_arrival_skew(snapshot.arrival_skew)')) {
+            $refreshAnchor = '        self.pipeline_hint.style().polish(self.pipeline_hint)'
+            if (-not $window.Contains($refreshAnchor)) { throw 'MainWindow A/V telemetry refresh anchor missing.' }
+            $window = $window.Replace($refreshAnchor, $refreshAnchor + $nl + '        self.av_sync_telemetry.setText(format_av_arrival_skew(snapshot.arrival_skew))')
+          }
+          [System.IO.File]::WriteAllText($windowPath, $window, $utf8)
+          $testPath = Join-Path $PWD 'tests/test_ui_telemetry.py'
+          $tests = [System.IO.File]::ReadAllText($testPath)
+          if (-not $tests.Contains('class AVArrivalTelemetryFormattingTests')) {
+            $testLines = @(
+              '',
+              '',
+              'class AVArrivalTelemetryFormattingTests(unittest.TestCase):',
+              '    def test_waiting_state_is_explicitly_arrival_only(self):',
+              '        from src.ui.telemetry import format_av_arrival_skew',
+              '        text = format_av_arrival_skew(None)',
+              '        self.assertIn("waiting", text)',
+              '        self.assertIn("arrival-only", text)',
+              '',
+              '    def test_ok_and_warning_states_show_signed_skew_and_jitter(self):',
+              '        from src.ui.telemetry import format_av_arrival_skew',
+              '        ok = SimpleNamespace(status="ok", median_skew_seconds=0.04,',
+              '            median_absolute_deviation_seconds=0.01, latest_skew_seconds=-0.02, sample_age_seconds=0.1)',
+              '        warning = SimpleNamespace(status="warning", median_skew_seconds=-0.31,',
+              '            median_absolute_deviation_seconds=0.02, latest_skew_seconds=-0.29, sample_age_seconds=0.1)',
+              '        self.assertIn("median +40ms", format_av_arrival_skew(ok))',
+              '        self.assertIn("jitter MAD 10ms", format_av_arrival_skew(ok))',
+              '        self.assertIn("latest -20ms", format_av_arrival_skew(ok))',
+              '        self.assertIn("warning", format_av_arrival_skew(warning))',
+              '',
+              '    def test_stale_pair_is_not_reported_as_healthy(self):',
+              '        from src.ui.telemetry import format_av_arrival_skew',
+              '        stale = SimpleNamespace(status="stale", median_skew_seconds=0.01,',
+              '            median_absolute_deviation_seconds=0.0, latest_skew_seconds=0.01, sample_age_seconds=2.2)',
+              '        text = format_av_arrival_skew(stale)',
+              '        self.assertIn("stale", text)',
+              '        self.assertIn("2.2s ago", text)',
+              '',
+              '    def test_malformed_metrics_are_safely_hidden(self):',
+              '        from src.ui.telemetry import format_av_arrival_skew',
+              '        malformed = SimpleNamespace(status="ok", median_skew_seconds=float("nan"),',
+              '            median_absolute_deviation_seconds=0.0, latest_skew_seconds=0.0, sample_age_seconds=0.0)',
+              '        text = format_av_arrival_skew(malformed)',
+              '        self.assertIn("metrics unavailable", text)',
+              '        self.assertNotIn("nan", text.lower())',
+              '        self.assertIn("arrival-only", text)'
+            ) -join $nl
+            [System.IO.File]::WriteAllText($testPath, $tests.TrimEnd() + $nl + $testLines + $nl, $utf8)
+          }
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.03' + $nl, $utf8)
+          $issPath = Join-Path $PWD 'packaging/LiveDubbing.iss'
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.02"', 'AppVersion "0.56.03"')
+          if (-not $iss.Contains('AppVersion "0.56.03"')) { throw 'Installer AppVersion did not synchronize.' }
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $restorerPath = Join-Path $PWD 'scripts/restore_source_bundle.ps1'
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.02"', '[string]$BundleVersion = "0.56.03"')
+          if (-not $restorer.Contains('BundleVersion = "0.56.03"')) { throw 'Source restorer version did not synchronize.' }
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $testsWorkflowPath = Join-Path $PWD '.github/workflows/tests.yml'
+          $testsWorkflow = [System.IO.File]::ReadAllText($testsWorkflowPath).Replace('BundleVersion "0.56.02"', 'BundleVersion "0.56.03"')
+          [System.IO.File]::WriteAllText($testsWorkflowPath, $testsWorkflow, $utf8)
+          $readmePath = Join-Path $PWD 'README.md'
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = [regex]::Replace($readme, '^\*\*Version: 0\.56\.02\*\*[^\r\n]*', '**Version: 0.56.03** — Adds explicit A/V packet-arrival skew and jitter diagnostics; these are not renderer presentation synchronization.', [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $snapshotLines = @(
+            '### Validation snapshot (v0.56.03)',
+            '- Windows QA, GUI smoke, frozen application smoke, and installer install/uninstall checks are validated by the v0.56.03 workflow run.',
+            '- A/V telemetry reports paired audio/video packet-arrival skew, jitter, and stale observations; it is diagnostic only and is not frame-accurate presentation sync.',
+            '- Live provider calls, physical-device audio behavior, IPTV compatibility, and frame-accurate A/V synchronization remain unverified.'
+          )
+          $snapshot = $snapshotLines -join $nl
+          if (-not $readme.Contains('### Validation snapshot (v0.56.03)')) {
+            $readme = [regex]::Replace($readme, '(?m)^### Validation snapshot \(v0\.56\.02\)', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $snapshot + $nl + $nl + $m.Value }, 1)
+          }
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD 'CHANGELOG.md'
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith('### v0.56.03')) {
+            $entry = '### v0.56.03' + $nl + '- Surface audio/video packet-arrival skew, median absolute deviation, latest skew, and stale-pair age in the main window.' + $nl + '- Label the metric as arrival-only so packet timing is not mistaken for renderer/device presentation synchronization.' + $nl + '- Add regression tests for waiting, healthy, warning, stale, signed-skew, jitter, and malformed-metric states.' + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+          "Applied v0.56.03 A/V arrival diagnostics and release metadata." >> $env:GITHUB_STEP_SUMMARY
+      - name: Verify v0.56.03 A/V arrival diagnostics before build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $telemetry = Get-Content -Raw 'src/ui/telemetry.py'
+          $window = Get-Content -Raw 'src/ui/main_window.py'
+          $tests = Get-Content -Raw 'tests/test_ui_telemetry.py'
+          if (-not $telemetry.Contains('def format_av_arrival_skew(')) { throw 'A/V arrival formatter missing.' }
+          if (-not $window.Contains('format_av_arrival_skew(snapshot.arrival_skew)')) { throw 'MainWindow A/V arrival indicator missing.' }
+          if (-not $tests.Contains('class AVArrivalTelemetryFormattingTests')) { throw 'A/V arrival regression tests missing.' }
+          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.03') { throw 'VERSION is not 0.56.03.' }
+          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.03"')) { throw 'Installer version mismatch.' }
+          "Verified v0.56.03 A/V arrival diagnostics and release metadata." >> $env:GITHUB_STEP_SUMMARY
       - name: Verify v0.56.02 health diagnostics before build
         shell: pwsh
         run: |
