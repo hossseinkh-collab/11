@@ -161,12 +161,14 @@
 +- A/V packet-arrival telemetry remains diagnostic only; live provider calls, physical-device audio behavior, IPTV compatibility, and frame-accurate A/V synchronization remain unverified.
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -1,0 +1,5 @@
+@@ -1 +1,6 @@
+-### v0.56.03
 +### v0.56.04
 +- Estimate queued PCM frames across the application FIFO, QIODevice partial-byte buffer, and Qt backend buffer using QAudioSink bufferSize/bytesFree.
 +- Surface estimated backend queue duration beside Qt processed frames, explicitly distinguishing it from speaker/DAC latency or presentation timestamps.
 +- Add regression coverage for queue composition, malformed backend metrics, coordinator propagation, and UI labeling.
 +
++### v0.56.03
 --- a/packaging/LiveDubbing.iss
 +++ b/packaging/LiveDubbing.iss
 @@ -2 +2 @@
