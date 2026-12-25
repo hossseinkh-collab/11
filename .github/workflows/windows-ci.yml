@@ -637,9 +637,9 @@ jobs:
             $normalized = [System.IO.File]::ReadAllText($target).Replace("`r`n", "`n")
             [System.IO.File]::WriteAllText($target, $normalized, $utf8)
           }
-          & patch -p1 --dry-run -i $patch
+          bash -lc 'patch -p1 --dry-run -i patches/v0.56.04-output-queue.patch'
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.04 source patch did not apply cleanly.' }
-          & patch -p1 -i $patch
+          bash -lc 'patch -p1 -i patches/v0.56.04-output-queue.patch'
           if ($LASTEXITCODE -ne 0) { throw 'patch command failed for v0.56.04.' }
           if ((Get-Content -Raw VERSION).Trim() -ne '0.56.04') { throw 'VERSION is not 0.56.04.' }
           if (-not (Get-Content -Raw 'src/dubbing/qt_pcm_output.py').Contains('def queued_frames_estimate(self)')) { throw 'Qt output queue estimator missing.' }
