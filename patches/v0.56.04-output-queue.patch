@@ -87,7 +87,7 @@
 +        return self.buffer_size
 +    def bytesFree(self):
 +        return self.free_bytes
-@@ -117,0 +123,21 @@
+@@ -116,0 +122,21 @@
 +    def test_queued_frames_estimate_combines_fifo_pending_and_qt_backend(self):
 +        device, sink = FakeQtDevice(), FakeQAudioSink()
 +        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
