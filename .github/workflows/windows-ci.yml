@@ -374,29 +374,29 @@ jobs:
           if (-not $telemetry.Contains('def pipeline_health_state(')) {
             $anchor = 'def bottleneck_hint(stats):'
             $helper = @(
-            '  def pipeline_health_state(stats, *, capture_stalled=False):',
-            '      """Classify current pipeline telemetry for a concise, non-invasive UI status."""',
-            '      if capture_stalled:',
-            '          return "critical"',
-            '      if stats is None:',
-            '          return "waiting"',
-            '      depth = int(_number(getattr(stats, "queue_depth", 0)))',
-            '      high = int(_number(getattr(stats, "queue_high_watermark", 0)))',
-            '      queue_wait = _number(getattr(stats, "average_queue_wait_seconds", 0))',
-            '      oldest = _number(getattr(stats, "oldest_queue_age_seconds", 0))',
-            '      translation = _number(getattr(stats, "average_translation_seconds", 0))',
-            '      synthesis = _number(getattr(stats, "average_synthesis_seconds", 0))',
-            '      latency = _number(getattr(stats, "average_latency_seconds", 0))',
-            '      schedule_late = _number(getattr(stats, "average_schedule_lateness_seconds", 0))',
-            '      overflow = _count(getattr(stats, "dropped_queue_overflow", 0))',
-            '      stale = _count(getattr(stats, "dropped_queue_stale", 0))',
-            '      if overflow or depth >= 6 or queue_wait >= 4.0 or oldest >= 5.0 or latency >= 12.0:',
-            '          return "critical"',
-            '      if ((high and depth >= max(1, math.ceil(high * 0.8))) or stale',
-            '              or queue_wait >= 2.0 or oldest >= 2.0 or translation >= 3.0',
-            '              or synthesis >= 2.5 or schedule_late >= 1.5 or latency >= 6.0):',
-            '          return "warning"',
-            '      return "healthy"'
+            'def pipeline_health_state(stats, *, capture_stalled=False):',
+            '    """Classify current pipeline telemetry for a concise, non-invasive UI status."""',
+            '    if capture_stalled:',
+            '        return "critical"',
+            '    if stats is None:',
+            '        return "waiting"',
+            '    depth = int(_number(getattr(stats, "queue_depth", 0)))',
+            '    high = int(_number(getattr(stats, "queue_high_watermark", 0)))',
+            '    queue_wait = _number(getattr(stats, "average_queue_wait_seconds", 0))',
+            '    oldest = _number(getattr(stats, "oldest_queue_age_seconds", 0))',
+            '    translation = _number(getattr(stats, "average_translation_seconds", 0))',
+            '    synthesis = _number(getattr(stats, "average_synthesis_seconds", 0))',
+            '    latency = _number(getattr(stats, "average_latency_seconds", 0))',
+            '    schedule_late = _number(getattr(stats, "average_schedule_lateness_seconds", 0))',
+            '    overflow = _count(getattr(stats, "dropped_queue_overflow", 0))',
+            '    stale = _count(getattr(stats, "dropped_queue_stale", 0))',
+            '    if overflow or depth >= 6 or queue_wait >= 4.0 or oldest >= 5.0 or latency >= 12.0:',
+            '        return "critical"',
+            '    if ((high and depth >= max(1, math.ceil(high * 0.8))) or stale',
+            '            or queue_wait >= 2.0 or oldest >= 2.0 or translation >= 3.0',
+            '            or synthesis >= 2.5 or schedule_late >= 1.5 or latency >= 6.0):',
+            '        return "warning"',
+            '        return "healthy"'
           ) -join $nl
             if (-not $telemetry.Contains($anchor)) { throw 'Telemetry helper insertion anchor missing.' }
             $telemetry = $telemetry.Replace($anchor, $helper + $nl + $anchor)
@@ -435,16 +435,16 @@ jobs:
           if (-not $telemetryTests.Contains('test_pipeline_health_classifies_waiting_healthy_warning_and_critical')) {
             $testAnchor = '    def test_empty_stats_message(self):'
             $testBlock = @(
-            '      def test_pipeline_health_classifies_waiting_healthy_warning_and_critical(self):',
-            '          self.assertEqual(pipeline_health_state(None), "waiting")',
-            '          self.assertEqual(pipeline_health_state(self.stats()), "healthy")',
-            '          self.assertEqual(pipeline_health_state(self.stats(average_translation_seconds=3.5)), "warning")',
-            '          self.assertEqual(pipeline_health_state(self.stats(dropped_queue_overflow=1)), "critical")',
-            '          self.assertEqual(pipeline_health_state(None, capture_stalled=True), "critical")',
+            '    def test_pipeline_health_classifies_waiting_healthy_warning_and_critical(self):',
+            '        self.assertEqual(pipeline_health_state(None), "waiting")',
+            '        self.assertEqual(pipeline_health_state(self.stats()), "healthy")',
+            '        self.assertEqual(pipeline_health_state(self.stats(average_translation_seconds=3.5)), "warning")',
+            '        self.assertEqual(pipeline_health_state(self.stats(dropped_queue_overflow=1)), "critical")',
+            '        self.assertEqual(pipeline_health_state(None, capture_stalled=True), "critical")',
             '  ',
-            '      def test_pipeline_health_uses_queue_pressure_and_latency_thresholds(self):',
-            '          self.assertEqual(pipeline_health_state(self.stats(queue_depth=4, queue_high_watermark=5)), "warning")',
-            '          self.assertEqual(pipeline_health_state(self.stats(average_latency_seconds=13.0)), "critical")'
+            '    def test_pipeline_health_uses_queue_pressure_and_latency_thresholds(self):',
+            '        self.assertEqual(pipeline_health_state(self.stats(queue_depth=4, queue_high_watermark=5)), "warning")',
+            '        self.assertEqual(pipeline_health_state(self.stats(average_latency_seconds=13.0)), "critical")'
           ) -join $nl
             if (-not $telemetryTests.Contains($testAnchor)) { throw 'Telemetry test insertion anchor missing.' }
             $telemetryTests = $telemetryTests.Replace($testAnchor, $testBlock + $nl + $testAnchor)
