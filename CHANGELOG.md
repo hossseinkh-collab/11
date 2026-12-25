@@ -1,4 +1,5 @@
 ### v0.56.01
+- Repair the Windows CI PowerShell patch step by removing a malformed here-string transformation and duplicated trailing workflow steps; the corrected workflow is committed, but a fresh hosted run is still pending.
 - Stabilize the asynchronous capture-read-error regression test so it waits for controller readiness before triggering a reader exception, then verifies reconnect diagnostics and retry-budget exhaustion. No production playback behavior changed.
 
 ### v0.55.99
