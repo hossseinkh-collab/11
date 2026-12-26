@@ -654,7 +654,7 @@ jobs:
           $patch = 'patches/v0.56.05-thread-safe-qt-pending.patch'
           if (-not (Test-Path -LiteralPath $patch -PathType Leaf)) { throw 'v0.56.05 patch file is missing.' }
           $testPath = Join-Path $PWD 'tests/test_windows_build_workflow.py'
-          $testText = [System.IO.File]::ReadAllText($testPath).Replace([char]13 + [char]10, [char]10)
+          $testText = [System.IO.File]::ReadAllText($testPath).Replace(([string][char]13 + [string][char]10), [string][char]10)
           [System.IO.File]::WriteAllText($testPath, $testText, [System.Text.UTF8Encoding]::new($false))
           bash -lc 'patch -p1 --dry-run -i patches/v0.56.05-thread-safe-qt-pending.patch'
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.05 source patch did not apply cleanly.' }
