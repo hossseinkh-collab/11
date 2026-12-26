@@ -1,0 +1,131 @@
+--- a/src/dubbing/qt_pcm_output.py
++++ b/src/dubbing/qt_pcm_output.py
+@@ -5,6 +5,8 @@
+ original stream, perform mixing, or establish an A/V clock.
+ """
+ from __future__ import annotations
++
++import threading
+ 
+ 
+ class QtPCMOutputUnavailable(RuntimeError):
+@@ -69,9 +71,18 @@
+                 self.fifo = fifo
+                 self.frame_bytes = fino.frame_bytes
+                 self._pending = bytearray()
++                # QAudioSink may pull data on its own callback thread while the
++                # GUI samples queue telemetry or a session reset clears bytes.
++                self._pending_lock = threading.Lock()
++
++            @property
++            def pending_bytes(self):
++                with self._pending_lock:
++                    return len(self._pending)
+ 
+             def reset_pending(self):
+-                self._pending.clear()
++                with self._pending_lock:
++                    self._pending.clear()
+ 
+             def isSequential(self):
+                 # This device is a forward-only stream backed by a FIFO.
+@@ -82,7 +93,9 @@
+                 # data held by this forward-only FIFO. Qt's base implementation
+                 # may account for bytes buffered by its generic device layer.
+                 base_available = super().bytesAvailable()
+-                return base_available + len(self._pending) + self.fifo.buffered_bytes
++                with self._pending_lock:
++                    pending_bytes = len(self._pending)
++                return base_available + pending_bytes + self.fifo.buffered_bytes
+ 
+             def readData(self, maxlen):
+                 # QIODevice may ask for a byte count that is not a whole PCM
+@@ -91,13 +104,14 @@
+                 requested = max(0, int(maxlen))
+                 if requested == 0:
+                     return b""
+-                if len(self._pending) < requested:
+-                    missing = requested - len(self._pending)
+-                    frames = (missing + self.frame_bytes - 1) // self.frame_bytes
+-                    self._pending.extend(self.fifo.read(frames))
+-                result = bytes(self._pending[:requested])
+-                del self._pending[:requested]
+-                return result
++                with self._pending_lock:
++                    if len(self._pending) < requested:
++                        missing = requested - len(self._pending)
++                        frames = (missing + self.frame_bytes - 1) // self.frame_bytes
++                        self._pending.extend(self.fifo.read(frames))
++                    result = bytes(self._pending[:requested])
++                    del self._pending[:requested]
++                    return result
+ 
+             def writeData(self, data):
+                 return -1
+@@ -222,7 +236,7 @@
+                 raise ValueError("Qt returned negative output buffer metrics")
+             device_bytes = max(0, int(size) - int(free))
+             self._queue_estimate_error = None
+-            pending_bytes = len(self.device._pending)
++            pending_bytes = self.device.pending_bytes
+             frame_bytes = self.buffer.frame_bytes
+             return (self.buffer.buffered_frames +
+                     (pending_bytes + frame_bytes - 1) // frame_bytes +
+--- a/tests/test_qt_pcm_output.py
++++ b/tests/test_qt_pcm_output.py
+@@ -131,6 +131,36 @@
+             output.device._pending.extend(b"\x00")
+             self.assertEqual(output.queued_frames_estimate, 11)
+ 
++    def test_pending_byte_snapshot_is_safe_during_concurrent_reads_and_resets(self):
++        import threading
++        device, sink = FakeQtDevice(), FakeQAudioSink()
++        buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
++        with patch.dict(sys.modules, self.modules(device, sink)):
++            output = QtPCMOutput(buffer, sample_rate=8000, channels=1)
++            failures = []
++            def reader():
++                try:
++                    for _ in range(500):
++                        output.device.readData(3)  # intentionally not-frame-aligned
++                        output.queued_frames_estimate
++                        output.device.bytesAvailable()
++                except Exception as exc:
++                    failures.append(exc)
++            def resetter():
++                try:
++                    for _ in range(500):
++                        buffer.push(b"\x01\x00" * 4)
++                        output.device.reset_pending()
++                        output.device.pending_bytes
++                except Exception as exc:
++                    failures.append(exc)
++            threads = [threading.Thread(target=reader), threading.Thread(target=resetter)]
++            for thread in threads: thread.start()
++            for thread in threads: thread.join(timeout=3)
++            self.assertFalse(any(thread.is_alive() for thread in threads), "Qt FIFO test threads did not finish")
++            self.assertEqual(failures, [])
++            self.assertGreaterEqual(output.device.pending_bytes, 0)
++
+     def test_queued_frames_estimate_handles_invalid_backend_metrics(self):
+         device, sink = FakeQtDevice(), FakeQAudioSink()
+         buffer = PCMOutputBuffer(sample_rate=8000, channels=1)
+--- a/tests/test_windows_build_workflow.py
++++ b/tests/test_windows_build_workflow.py
+@@ -234,6 +234,16 @@
+     assert "Source bundle SHA-256 mismatch after restoration" in script
+     assert script.index("if (-not (Test-BundleHash $ExpectedSha256))") < script.index("Get-ChildItem -LiteralPath $BundleDirectory")
+ 
++def test_windows_ci_applies_thread_safe_qt_pending_buffer_patch_before_source_export():
++    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")
++    patch_step = workflow.index("Apply v0.56.05 thread-safe Qt pending buffer patch")
++    export_step = workflow.index("Export reconstructed source for review")
++    assert patch_step < export_step
++    assert "patches/v0.56.05-thread-safe-qt-pending.patch" in workflow
++    assert "patch -p1 --dry-run" in workflow[patch_step:export_step]
++    assert "VERSION is not 0.56.05" in workflow[patch_step:export_step]
++
++
+ def test_windows_smoke_validates_bundled_ffmpeg_runtime_and_licenses():
+     script = Path("scripts/windows_smoke.ps1").read_text(encoding="utf-8")
+     assert "ffmpeg/bin" in script
