@@ -681,6 +681,42 @@ jobs:
           if (-not (Get-Content -Raw 'src/dubbing/qt_pcm_output.py').Contains('self._pending_lock = threading.Lock()')) { throw 'Qt pending-buffer lock missing.' }
           if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.05"')) { throw 'Installer version mismatch.' }
           "Applied and verified v0.56.05 thread-safe Qt pending-buffer patch." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.06 Qt output queue pressure telemetry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $path = 'src/ui/telemetry.py'
+          $source = [System.IO.File]::ReadAllText($path)
+          $old = '            queue_ms = queued_frames * 1000.0 / rate' + $nl + '            details.append(f"queued est. {queue_ms:.0f}ms (backend queue, not speaker latency)")'
+          $new = $old + $nl + '            # Diagnostic only: backend occupancy is not speaker latency.' + $nl + '            if queue_ms >= 500.0:' + $nl + '                details.append("Qt queue pressure: critical")' + $nl + '            elif queue_ms >= 250.0:' + $nl + '                details.append("Qt queue pressure: warning")'
+          if (-not $source.Contains($old)) { throw 'Qt queue telemetry anchor missing.' }
+          [System.IO.File]::WriteAllText($path, $source.Replace($old, $new), $utf8)
+          $testPath = 'tests/test_ui_telemetry.py'
+          $tests = [System.IO.File]::ReadAllText($testPath)
+          if (-not $tests.Contains('test_backend_queue_pressure_warning_and_critical_thresholds')) {
+            $anchor = '    def test_invalid_queue_estimate_is_safely_reported(self):'
+            $test = '    def test_backend_queue_pressure_warning_and_critical_thresholds(self):' + $nl + '        from src.ui.telemetry import format_pcm_telemetry' + $nl + '        for frames, expected in ((1999, None), (2000, "warning"), (3999, "warning"), (4000, "critical")):' + $nl + '            with self.subTest(frames=frames):' + $nl + '                stats = SimpleNamespace(buffered_frames=0, dropped_frames=0, underrun_frames=0,' + $nl + '                    sample_rate=8000, output_queued_frames_estimate=frames,' + $nl + '                    output_queue_estimate_error=None)' + $nl + '                text = format_pcm_telemetry(stats, running=True, selected=True)' + $nl + '                if expected is None:' + $nl + '                    self.assertNotIn("Qt queue pressure", text)' + $nl + '                else:' + $nl + '                    self.assertIn(f"Qt queue pressure: {expected}", text)' + $nl + '                self.assertIn("not speaker latency", text)' + $nl + $nl
+            if (-not $tests.Contains($anchor)) { throw 'Telemetry test insertion anchor missing.' }
+            [System.IO.File]::WriteAllText($testPath, $tests.Replace($anchor, $test + $anchor), $utf8)
+          }
+          [System.IO.File]::WriteAllText('VERSION', '0.56.06' + $nl, $utf8)
+          $iss = [System.IO.File]::ReadAllText('packaging/LiveDubbing.iss').Replace('AppVersion "0.56.05"', 'AppVersion "0.56.06"')
+          [System.IO.File]::WriteAllText('packaging/LiveDubbing.iss', $iss, $utf8)
+          $restorer = [System.IO.File]::ReadAllText('scripts/restore_source_bundle.ps1').Replace('BundleVersion = "0.56.05"', 'BundleVersion = "0.56.06"')
+          [System.IO.File]::WriteAllText('scripts/restore_source_bundle.ps1', $restorer, $utf8)
+          $readme = [System.IO.File]::ReadAllText('README.md').Replace('**Version: 0.56.05**', '**Version: 0.56.06**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.05)', '### Validation snapshot (v0.56.06)' + $nl + '- Qt/backend PCM queue pressure warning at 250 ms and critical at 500 ms; diagnostic only, not speaker latency.' + $nl + $nl + '### Validation snapshot (v0.56.05)')
+          [System.IO.File]::WriteAllText('README.md', $readme, $utf8)
+          $changelog = [System.IO.File]::ReadAllText('CHANGELOG.md')
+          if (-not $changelog.StartsWith('### v0.56.06')) {
+            $changelog = '### v0.56.06' + $nl + '- Classify estimated Qt/backend PCM output queue occupancy as warning at 250 ms and critical at 500 ms.' + $nl + '- Keep this diagnostic separate from speaker latency and do not alter scheduling.' + $nl + $nl + $changelog
+          }
+          [System.IO.File]::WriteAllText('CHANGELOG.md', $changelog, $utf8)
+          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.06') { throw 'VERSION mismatch.' }
+          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.06"')) { throw 'Installer version mismatch.' }
+          "Applied v0.56.06 Qt queue pressure telemetry." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
