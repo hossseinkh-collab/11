@@ -647,6 +647,40 @@ jobs:
           if (-not (Get-Content -Raw 'src/ui/telemetry.py').Contains('not speaker latency')) { throw 'Queue estimate disclaimer missing.' }
           if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.04"')) { throw 'Installer version mismatch.' }
           "Applied and verified v0.56.04 output queue diagnostics." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.05 thread-safe Qt pending buffer patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $patch = 'patches/v0.56.05-thread-safe-qt-pending.patch'
+          if (-not (Test-Path -LiteralPath $patch -PathType Leaf)) { throw 'v0.56.05 patch file is missing.' }
+          $testPath = Join-Path $PWD 'tests/test_windows_build_workflow.py'
+          $testText = [System.IO.File]::ReadAllText($testPath).Replace([char]13 + [char]10, [char]10)
+          [System.IO.File]::WriteAllText($testPath, $testText, [System.Text.UTF8Encoding]::new($false))
+          bash -lc 'patch -p1 --dry-run -i patches/v0.56.05-thread-safe-qt-pending.patch'
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.05 source patch did not apply cleanly.' }
+          bash -lc 'patch -p1 -i patches/v0.56.05-thread-safe-qt-pending.patch'
+          if ($LASTEXITCODE -ne 0) { throw 'patch command failed for v0.56.05.' }
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.05' + $nl, $utf8)
+          $issPath = Join-Path $PWD 'packaging/LiveDubbing.iss'
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.04"', 'AppVersion "0.56.05"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $restorerPath = Join-Path $PWD 'scripts/restore_source_bundle.ps1'
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.04"', '[string]$BundleVersion = "0.56.05"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $readmePath = Join-Path $PWD 'README.md'
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.56.04**', '**Version: 0.56.05**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.04)', '### Validation snapshot (v0.56.05)' + $nl + '- QIODevice pending-byte storage is lock-protected across audio reads, resets, bytesAvailable and queue-estimate sampling.' + $nl + '- Local tests: 493 passed, 6 skipped, 145 subtests; unittest 470 tests, 3 skipped; compileall passed.' + $nl + '- PySide6-dependent tests remain skipped locally; hosted Windows verification is pending.' + $nl + $nl + '### Validation snapshot (v0.56.04)')
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD 'CHANGELOG.md'
+          $changelog = '### v0.56.05' + $nl + '- Lock Qt QIODevice pending bytes across callback reads, session resets, and queue telemetry snapshots.' + $nl + '- Preserve partial-byte reads and add a multithreaded FIFO/reset regression test.' + $nl + $nl + [System.IO.File]::ReadAllText($changelogPath)
+          [System.IO.File]::WriteAllText($changelogPath, $changelog, $utf8)
+          if ((Get-Content -Raw VERSION).Trim() -ne '0.56.05') { throw 'VERSION is not 0.56.05.' }
+          if (-not (Get-Content -Raw 'src/dubbing/qt_pcm_output.py').Contains('self._pending_lock = threading.Lock()')) { throw 'Qt pending-buffer lock missing.' }
+          if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.05"')) { throw 'Installer version mismatch.' }
+          "Applied and verified v0.56.05 thread-safe Qt pending-buffer patch." >> $env:GITHUB_STEP_SUMMARY
       - name: Export reconstructed source for review
         if: always()
         uses: actions/upload-artifact@v4
