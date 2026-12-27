@@ -1,0 +1,84 @@
+--- a/src/ui/telemetry.py
++++ b/src/ui/telemetry.py
+@@ -40,12 +40,31 @@
+     except (TypeError, ValueError, OverflowError):
+         return default
+ 
+-def pipeline_health_state(stats, *, capture_stalled=False):
+-    """Classify current pipeline telemetry for a concise, non-invasive UI status."""
++def pipeline_health_state(stats, *, capture_stalled=False, pcm_stats=None):
++    """Classify pipeline and optional PCM backend telemetry for the UI status."""
++    if pcm_stats is not None:
++        try:
++            rate = getattr(pcm_stats, "sample_rate", 0)
++            frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)
++            if (isinstance(rate, bool) or isinstance(frames, bool)
++                    or not isinstance(rate, (int, float)) or not isinstance(frames, (int, float))
++                    or not math.isfinite(rate) or not math.isfinite(frames) or rate <= 0 or frames < 0):
++                raise ValueError("invalid PCM backend queue metrics")
++            backend_queue_ms = frames * 1000.0 / rate
++            if backend_queue_ms >= 500.0:
++                return "critical"
++            if backend_queue_ms >= 250.0:
++                pcm_queue_warning = True
++            else:
++                pcm_queue_warning = False
++        except (TypeError, ValueError, OverflowError):
++            pcm_queue_warning = False
++    else:
++        pcm_queue_warning = False
+     if capture_stalled:
+         return "critical"
+     if stats is None:
+-        return "waiting"
++        return "warning" if pcm_queue_warning else "waiting"
+@@ -62,7 +81,7 @@
+             or queue_wait >= 2.0 or oldest >= 2.0 or translation >= 3.0
+             or synthesis >= 2.5 or schedule_late >= 1.5 or latency >= 6.0):
+         return "warning"
+-    return "healthy"
++    return "warning" if pcm_queue_warning else "healthy"
+--- a/src/ui/main_window.py
++++ b/src/ui/main_window.py
+@@ -184,15 +184,16 @@
+             capture_clock_drift_ppm=capture_drift,
+             capture_clock_discontinuities=capture_discontinuities,
+             capture_clock_observations=capture_observations))
+-        self.pipeline_hint.setText(bottleneck_hint(stats))
+-        health = pipeline_health_state(stats, capture_stalled=capture_stalled)
++        coordinator_stats = self._pcm_coordinator.stats if self._pcm_coordinator else None
++        self.pipeline_hint.setText(bottleneck_hint(stats))
++        health = pipeline_health_state(stats, capture_stalled=capture_stalled,
++                                       pcm_stats=coordinator_stats)
+         health_labels = {"waiting": "WAITING", "healthy": "HEALTHY", "warning": "WARNING", "critical": "CRITICAL"}
+         self.pipeline_hint.setProperty("pipelineHealth", health)
+         self.pipeline_hint.setText(f"[{health_labels[health]}] {bottleneck_hint(stats)}")
+         self.pipeline_hint.style().unpolish(self.pipeline_hint)
+         self.pipeline_hint.style().polish(self.pipeline_hint)
+         self.av_sync_telemetry.setText(format_av_arrival_skew(snapshot.arrival_skew))
+-        coordinator_stats = self._pcm_coordinator.stats if self._pcm_coordinator else None
+         dub_queue_drops = (self._pcm_coordinator.dubbed_queue_dropped_frames
+--- a/tests/test_ui_telemetry.py
++++ b/tests/test_ui_telemetry.py
+@@ -24,6 +24,21 @@
+     def test_pipeline_health_uses_queue_pressure_and_latency_thresholds(self):
+         self.assertEqual(pipeline_health_state(self.stats(queue_depth=4, queue_high_watermark=5)), "warning")
+         self.assertEqual(pipeline_health_state(self.stats(average_latency_seconds=13.0)), "critical")
++
++    def test_pipeline_health_includes_qt_backend_queue_pressure(self):
++        pcm = lambda frames: SimpleNamespace(sample_rate=8000,
++            output_queued_frames_estimate=frames)
++        self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=pcm(1999)), "healthy")
++        self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=pcm(2000)), "warning")
++        self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=pcm(3999)), "warning")
++        self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=pcm(4000)), "critical")
++        self.assertEqual(pipeline_health_state(None, pcm_stats=pcm(2000)), "warning")
++        self.assertEqual(pipeline_health_state(None, pcm_stats=pcm(4000)), "critical")
++
++    def test_invalid_qt_queue_metrics_do_not_raise_pipeline_health(self):
++        invalid = SimpleNamespace(sample_rate=8000,
++            output_queued_frames_estimate=float("nan"))
++        self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=invalid), "healthy")
+     def test_empty_stats_message(self):
+         self.assertIn("waiting", bottleneck_hint(None))
+         self.assertIn("Queue —", format_pipeline_telemetry(None))
