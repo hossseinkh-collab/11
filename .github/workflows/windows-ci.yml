@@ -840,6 +840,39 @@ jobs:
             $entry = "### v0.56.09" + $nl + "- Report missing, invalid, or failed PCM backend queue estimates as a health warning rather than healthy." + $nl + "- Preserve the distinction between backend queue occupancy and actual speaker latency." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
+      - name: Apply v0.56.10 A/V arrival pairing patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git apply --ignore-whitespace --recount --check patches/v0.56.10-av-arrival-pair.patch
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.10 A/V arrival pairing patch check failed.' }
+          git apply --ignore-whitespace --recount patches/v0.56.10-av-arrival-pair.patch
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.10 A/V arrival pairing patch application failed.' }
+          $version = (Get-Content -LiteralPath 'VERSION' -Raw).Trim()
+          if ($version -ne '0.56.10') { throw "Expected VERSION 0.56.10, got $version" }
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.09"', '[string]$BundleVersion = "0.56.10"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.09"', 'AppVersion "0.56.10"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $readmePath = Join-Path $PWD "README.md"
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.56.09**', '**Version: 0.56.10**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.09)', '### Validation snapshot (v0.56.10)')
+          $readme = $readme.Replace('- Missing, invalid, or failed PCM queue estimates now produce a health warning instead of a healthy state.', '- Missing, invalid, or failed PCM queue estimates now produce a health warning instead of a healthy state.' + $nl + '- A video arrival is paired at most once in the arrival-skew diagnostic; this is not presentation synchronization.')
+          if (-not $readme.StartsWith('**Version: 0.56.10**')) { throw 'README version did not synchronize.' }
+          if (-not $readme.Contains('### Validation snapshot (v0.56.10)')) { throw 'README validation snapshot did not synchronize.' }
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD "CHANGELOG.md"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith('### v0.56.10')) {
+            $entry = '### v0.56.10' + $nl + '- Prevent reuse of one video arrival across multiple audio callbacks in A/V arrival-skew diagnostics.' + $nl + '- Keep the metric explicitly arrival-only; no renderer/device presentation sync is claimed.' + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+
       - name: Export reconstructed source for review
 
         if: always()
