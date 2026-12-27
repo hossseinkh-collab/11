@@ -765,17 +765,17 @@ jobs:
           $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
           $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
           if (-not $workflowTests.Contains("test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch")) {
-            $regressionTest = @'
-
-def test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch():
-    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")
-    check = "git apply --recount --check patches/v0.56.07-pcm-queue-health.patch"
-    apply = "git apply --recount patches/v0.56.07-pcm-queue-health.patch"
-    assert check in workflow
-    assert apply in workflow
-    assert workflow.index(check) < workflow.index(apply)
-'@
-            [System.IO.File]::AppendAllText($workflowTestPath, $regressionTest, [System.Text.UTF8Encoding]::new($false))
+            $testLines = @(
+              '',
+              'def test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch():',
+              '    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")',
+              '    check = "git apply --recount --check patches/v0.56.07-pcm-queue-health.patch"',
+              '    apply = "git apply --recount patches/v0.56.07-pcm-queue-health.patch"',
+              '    assert check in workflow',
+              '    assert apply in workflow',
+              '    assert workflow.index(check) < workflow.index(apply)'
+            ) -join $nl
+            [System.IO.File]::AppendAllText($workflowTestPath, $testLines, [System.Text.UTF8Encoding]::new($false))
           }
       - name: Export reconstructed source for review
 
