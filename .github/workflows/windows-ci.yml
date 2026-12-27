@@ -741,8 +741,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git apply --recount --check patches/v0.56.07-pcm-queue-health.patch
-          git apply --recount patches/v0.56.07-pcm-queue-health.patch
+          git apply --ignore-whitespace --recount --check patches/v0.56.07-pcm-queue-health.patch
+          git apply --ignore-whitespace --recount patches/v0.56.07-pcm-queue-health.patch
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.08" + $nl, $utf8)
@@ -769,8 +769,8 @@ jobs:
               '',
               'def test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch():',
               '    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")',
-              '    check = "git apply --recount --check patches/v0.56.07-pcm-queue-health.patch"',
-              '    apply = "git apply --recount patches/v0.56.07-pcm-queue-health.patch"',
+              '    check = "git apply --ignore-whitespace --recount --check patches/v0.56.07-pcm-queue-health.patch"',
+              '    apply = "git apply --ignore-whitespace --recount patches/v0.56.07-pcm-queue-health.patch"',
               '    assert check in workflow',
               '    assert apply in workflow',
               '    assert workflow.index(check) < workflow.index(apply)'
