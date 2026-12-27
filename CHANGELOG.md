@@ -1,3 +1,9 @@
+### v0.56.08
+- Fix Windows CI patch parsing by using Git's hunk recount mode for both patch validation and application.
+- Repair the malformed PCM health patch hunk boundaries so all three intended files are parsed and applied.
+- Add a Windows workflow regression test for patch recounting; preserve the v0.56.07 queue-health behavior.
+- Local validation: 497 passed, 6 skipped, 149 subtests; compileall passed. Windows-hosted validation is pending.
+
 ### v0.56.07
 - Include estimated Qt/backend PCM output queue in main pipeline health: warning at 250 ms and critical at 500 ms.
 - Invalid queue metrics do not escalate health; this remains a backend estimate, not speaker/DAC latency.
