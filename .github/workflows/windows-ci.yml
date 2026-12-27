@@ -741,26 +741,41 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git apply --check patches/v0.56.07-pcm-queue-health.patch
-          git apply patches/v0.56.07-pcm-queue-health.patch
+          git apply --recount --check patches/v0.56.07-pcm-queue-health.patch
+          git apply --recount patches/v0.56.07-pcm-queue-health.patch
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.07" + $nl, $utf8)
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.08" + $nl, $utf8)
           $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
-          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.06"', 'AppVersion "0.56.07"')
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.06"', 'AppVersion "0.56.08"')
           [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
           $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
-          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.06"', '[string]$BundleVersion = "0.56.07"')
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.06"', '[string]$BundleVersion = "0.56.08"')
           [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $readmePath = Join-Path $PWD "README.md"
           $readme = [System.IO.File]::ReadAllText($readmePath)
-          $readme = $readme.Replace('**Version: 0.56.06**', '**Version: 0.56.07**')
+          $readme = $readme.Replace('**Version: 0.56.06**', '**Version: 0.56.08**')
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
-          if (-not $changelog.StartsWith("### v0.56.07")) {
-            $entry = "### v0.56.07" + $nl + "- Include estimated Qt/backend PCM output queue in main pipeline health: warning at 250 ms and critical at 500 ms." + $nl + "- Invalid queue metrics do not escalate health; this remains a backend estimate, not speaker/DAC latency." + $nl + $nl
+          if (-not $changelog.StartsWith("### v0.56.08")) {
+            $entry = "### v0.56.08" + $nl + "- Repair Windows patch application by recounting hunk lengths before validation and application." + $nl + "- Preserve the v0.56.07 PCM queue health integration and synchronize release metadata." + $nl + "- Invalid queue metrics do not escalate health; this remains a backend estimate, not speaker/DAC latency." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
+          $workflowTestPath = Join-Path $PWD "tests/test_windows_build_workflow.py"
+          $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
+          if (-not $workflowTests.Contains("test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch")) {
+            $regressionTest = @'
+
+def test_windows_ci_recounts_patch_hunks_before_applying_pcm_health_patch():
+    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")
+    check = "git apply --recount --check patches/v0.56.07-pcm-queue-health.patch"
+    apply = "git apply --recount patches/v0.56.07-pcm-queue-health.patch"
+    assert check in workflow
+    assert apply in workflow
+    assert workflow.index(check) < workflow.index(apply)
+'@
+            [System.IO.File]::AppendAllText($workflowTestPath, $regressionTest, [System.Text.UTF8Encoding]::new($false))
           }
       - name: Export reconstructed source for review
 
