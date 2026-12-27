@@ -1,0 +1,28 @@
+diff --git a/src/ui/telemetry.py b/src/ui/telemetry.py
+--- a/src/ui/telemetry.py
++++ b/src/ui/telemetry.py
+@@ -44,8 +44,8 @@ def pipeline_health_state(stats, *, capture_stalled=False, pcm_stats=None):
+     if pcm_stats is not None:
+         try:
+-            rate = getattr(pcm_stats, "sample_rate", 0)
+-            frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)
++            rate = getattr(pcm_stats, "sample_rate", None)
++            frames = getattr(pcm_stats, "output_queued_frames_estimate", None)
+             if (isinstance(rate, bool) or isinstance(frames, bool)
+@@ -53,15 +53,24 @@ def pipeline_health_state(stats, *, capture_stalled=False, pcm_stats=None):
+             backend_queue_ms = frames * 1000.0 / rate
+             if backend_queue_ms >= 500.0:
+                 return "critical"
+-            pcm_queue_warning = backend_queue_ms >= 250.0
++            pcm_queue_warning = backend_queue_ms >= 250.0
++            estimate_error = getattr(pcm_stats, "output_queue_estimate_error", None)
++            pcm_queue_unavailable = bool(estimate_error)
+         except (TypeError, ValueError, OverflowError):
+             pcm_queue_warning = False
++            pcm_queue_unavailable = True
+     else:
+         pcm_queue_warning = False
++        pcm_queue_unavailable = False
+@@ -78,7 +87,7 @@ def pipeline_health_state(stats, *, capture_stalled=False, pcm_stats=None):
+-    return "warning" if pcm_queue_warning else "healthy"
++    return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "healthy"
