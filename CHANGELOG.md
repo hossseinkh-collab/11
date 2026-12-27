@@ -1,4 +1,5 @@
 ### v0.56.08
+- Windows CI now checks unavailable PCM queue metrics and keeps the release metadata and source-restorer version aligned.
 - Fix Windows CI patch parsing by using Git's hunk recount mode for both patch validation and application.
 - Repair the malformed PCM health patch hunk boundaries so all three intended files are parsed and applied.
 - Add a Windows workflow regression test for patch recounting; preserve the v0.56.07 queue-health behavior.
