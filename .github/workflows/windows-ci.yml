@@ -109,12 +109,19 @@ jobs:
               $readme = $readme.Replace("**Version: 0.56.09**", "**Version: 0.56.09**" + $nl + $nl + "### Validation snapshot (v0.56.09)" + $nl + "- PCM backend queue metric failure handling; Windows QA pending." )
             }
           }
+          if (-not $readme.Contains("### Validation snapshot (v0.56.09)")) {
+            $readme += $nl + "### Validation snapshot (v0.56.09)" + $nl + "- Missing, invalid, or failed PCM queue estimates are reported as a health warning; Windows validation is performed by this workflow." + $nl
+          }
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
           if (-not $changelog.StartsWith("### v0.55.99")) {
             $entry = "### v0.55.99" + $nl + "- Make Python-script subprocess shims portable on Windows without changing native executable launch behavior." + $nl + "- Remove a timing-test assumption that valid stage durations must be strictly positive." + $nl + "- Fix Windows SQLite smoke-test cleanup and synchronize release metadata." + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          $workflowTestPath = Join-Path $PWD "tests/test_ui_telemetry.py"
+          $workflowTests = [System.IO.File]::ReadAllText($workflowTestPath)
+          $workflowTests = $workflowTests.Replace('self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=invalid), "healthy")', 'self.assertEqual(pipeline_health_state(self.stats(), pcm_stats=invalid), "warning")')
+          [System.IO.File]::WriteAllText($workflowTestPath, $workflowTests, $utf8)
           }
           $smokePath = Join-Path $PWD "scripts/windows_smoke.ps1"
           $smoke = [System.IO.File]::ReadAllText($smokePath)
@@ -812,6 +819,9 @@ jobs:
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.09" + $nl, $utf8)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.08"', '[string]$BundleVersion = "0.56.09"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
           $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.08"', 'AppVersion "0.56.09"')
           [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
