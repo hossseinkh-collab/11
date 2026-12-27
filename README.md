@@ -1,5 +1,7 @@
 # Live Dubbing
 
+**Current development version: 0.56.08.** The Windows CI PCM health patch now uses Git hunk recounting and has corrected unified-diff boundaries. Local suite: 497 passed, 6 skipped; Windows build/GUI/installer verification remains pending. This repository still reconstructs application source from versioned encoded source shards during CI; the complete source tree is not directly mirrored as ordinary Git files. The downloadable source ZIP is the complete local project snapshot.
+
 **Version: 0.56.01 (candidate)** — Windowed realtime duck detection is staged in Windows CI. The latest hosted Windows run (#115) failed; this release is not yet validated or installer-ready.
 
 ## Latest verified code delta — v0.55.99
