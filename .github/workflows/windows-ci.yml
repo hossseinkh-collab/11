@@ -790,16 +790,16 @@ jobs:
           $telemetryPath = Join-Path $PWD "src/ui/telemetry.py"
           $telemetry = [System.IO.File]::ReadAllText($telemetryPath).Replace("`r`n", "`n")
           $edits = @(
-            @('rate = getattr(pcm_stats, "sample_rate", 0)', 'rate = getattr(pcm_stats, "sample_rate", None)'),
-            @('frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)', 'frames = getattr(pcm_stats, "output_queued_frames_estimate", None)'),
-            @('            pcm_queue_warning = backend_queue_ms >= 250.0', '            pcm_queue_warning = backend_queue_ms >= 250.0' + "`n" + '            pcm_queue_unavailable = bool(getattr(pcm_stats, "output_queue_estimate_error", None))'),
-            @('            pcm_queue_warning = False' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False', '            pcm_queue_warning = False' + "`n" + '            pcm_queue_unavailable = True' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False' + "`n" + '        pcm_queue_unavailable = False'),
-            @('return "warning" if pcm_queue_warning else "waiting"', 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "waiting"'),
-            @('return "warning" if pcm_queue_warning else "healthy"', 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "healthy"')
+            [pscustomobject]@{ Old = 'rate = getattr(pcm_stats, "sample_rate", 0)'; New = 'rate = getattr(pcm_stats, "sample_rate", None)' },
+            [pscustomobject]@{ Old = 'frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)'; New = 'frames = getattr(pcm_stats, "output_queued_frames_estimate", None)' },
+            [pscustomobject]@{ Old = '            pcm_queue_warning = backend_queue_ms >= 250.0'; New = '            pcm_queue_warning = backend_queue_ms >= 250.0' + "`n" + '            pcm_queue_unavailable = bool(getattr(pcm_stats, "output_queue_estimate_error", None))' },
+            [pscustomobject]@{ Old = '            pcm_queue_warning = False' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False'; New = '            pcm_queue_warning = False' + "`n" + '            pcm_queue_unavailable = True' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False' + "`n" + '        pcm_queue_unavailable = False' },
+            [pscustomobject]@{ Old = 'return "warning" if pcm_queue_warning else "waiting"'; New = 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "waiting"' },
+            [pscustomobject]@{ Old = 'return "warning" if pcm_queue_warning else "healthy"'; New = 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "healthy"' }
           )
           foreach ($edit in $edits) {
-            if (-not $telemetry.Contains($edit[0])) { throw "Expected telemetry source fragment missing: $($edit[0])" }
-            $telemetry = $telemetry.Replace($edit[0], $edit[1])
+            if (-not $telemetry.Contains($edit.Old)) { throw "Expected telemetry source fragment missing: $($edit.Old)" }
+            $telemetry = $telemetry.Replace($edit.Old, $edit.New)
           }
           [System.IO.File]::WriteAllText($telemetryPath, $telemetry, [System.Text.UTF8Encoding]::new($false))
           $nl = [Environment]::NewLine
