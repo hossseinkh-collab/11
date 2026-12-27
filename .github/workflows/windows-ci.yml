@@ -102,6 +102,13 @@ jobs:
           if (-not $readme.Contains("### Validation snapshot (v0.55.99)")) {
             $readme += $nl + "### Validation snapshot (v0.55.99)" + $nl + "- Windows CI runs the complete GUI-enabled test suite, frozen-app smoke test, and installer install/uninstall checks." + $nl
           }
+          if (-not $readme.Contains("### Validation snapshot (v0.56.09)")) {
+            if ($readme.Contains("### Validation snapshot (v0.56.08)")) {
+              $readme = $readme.Replace("### Validation snapshot (v0.56.08)", "### Validation snapshot (v0.56.09)")
+            } else {
+              $readme = $readme.Replace("**Version: 0.56.09**", "**Version: 0.56.09**" + $nl + $nl + "### Validation snapshot (v0.56.09)" + $nl + "- PCM backend queue metric failure handling; Windows QA pending." )
+            }
+          }
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
@@ -793,7 +800,7 @@ jobs:
             [pscustomobject]@{ Old = 'rate = getattr(pcm_stats, "sample_rate", 0)'; New = 'rate = getattr(pcm_stats, "sample_rate", None)' },
             [pscustomobject]@{ Old = 'frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)'; New = 'frames = getattr(pcm_stats, "output_queued_frames_estimate", None)' },
             [pscustomobject]@{ Old = '            pcm_queue_warning = backend_queue_ms >= 250.0'; New = '            pcm_queue_warning = backend_queue_ms >= 250.0' + "`n" + '            pcm_queue_unavailable = bool(getattr(pcm_stats, "output_queue_estimate_error", None))' },
-            [pscustomobject]@{ Old = '            pcm_queue_warning = False' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False'; New = '            pcm_queue_warning = False' + "`n" + '            pcm_queue_unavailable = True' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False' + "`n" + '        pcm_queue_unavailable = False' },
+            [pscustomobject]@{ Old = '            pcm_queue_warning = False' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False'; New = '            pcm_queue_warning = False' + "`n" + '            pcm_queue_unavailable = bool(getattr(pcm_stats, "output_queue_estimate_error", None))' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False' + "`n" + '        pcm_queue_unavailable = False' },
             [pscustomobject]@{ Old = 'return "warning" if pcm_queue_warning else "waiting"'; New = 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "waiting"' },
             [pscustomobject]@{ Old = 'return "warning" if pcm_queue_warning else "healthy"'; New = 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "healthy"' }
           )
