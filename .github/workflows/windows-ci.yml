@@ -754,7 +754,13 @@ jobs:
           [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
           $readmePath = Join-Path $PWD "README.md"
           $readme = [System.IO.File]::ReadAllText($readmePath)
-          $readme = $readme.Replace('**Version: 0.56.06**', '**Version: 0.56.08**')
+          if (-not $readme.StartsWith("**Version: 0.56.08**")) {
+            $readme = "**Version: 0.56.08** — Windows CI patch application and PCM queue health diagnostics are synchronized." + $nl + $nl + $readme
+          }
+          $readme = $readme.Replace('### Validation snapshot (v0.56.06)', '### Validation snapshot (v0.56.08)')
+          if (-not $readme.Contains("### Validation snapshot (v0.56.08)")) {
+            $readme += $nl + "### Validation snapshot (v0.56.08)" + $nl + "- PCM backend queue health is included in the main window; hosted Windows QA is in progress." + $nl
+          }
           [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
           $changelogPath = Join-Path $PWD "CHANGELOG.md"
           $changelog = [System.IO.File]::ReadAllText($changelogPath)
