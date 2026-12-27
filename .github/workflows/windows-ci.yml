@@ -787,8 +787,21 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git apply --ignore-whitespace --recount --check patches/v0.56.09-pcm-metrics-warning.patch
-          git apply --ignore-whitespace --recount patches/v0.56.09-pcm-metrics-warning.patch
+          $telemetryPath = Join-Path $PWD "src/ui/telemetry.py"
+          $telemetry = [System.IO.File]::ReadAllText($telemetryPath).Replace("`r`n", "`n")
+          $edits = @(
+            @('rate = getattr(pcm_stats, "sample_rate", 0)', 'rate = getattr(pcm_stats, "sample_rate", None)'),
+            @('frames = getattr(pcm_stats, "output_queued_frames_estimate", 0)', 'frames = getattr(pcm_stats, "output_queued_frames_estimate", None)'),
+            @('            pcm_queue_warning = backend_queue_ms >= 250.0', '            pcm_queue_warning = backend_queue_ms >= 250.0' + "`n" + '            pcm_queue_unavailable = bool(getattr(pcm_stats, "output_queue_estimate_error", None))'),
+            @('            pcm_queue_warning = False' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False', '            pcm_queue_warning = False' + "`n" + '            pcm_queue_unavailable = True' + "`n" + '    else:' + "`n" + '        pcm_queue_warning = False' + "`n" + '        pcm_queue_unavailable = False'),
+            @('return "warning" if pcm_queue_warning else "waiting"', 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "waiting"'),
+            @('return "warning" if pcm_queue_warning else "healthy"', 'return "warning" if (pcm_queue_warning or pcm_queue_unavailable) else "healthy"')
+          )
+          foreach ($edit in $edits) {
+            if (-not $telemetry.Contains($edit[0])) { throw "Expected telemetry source fragment missing: $($edit[0])" }
+            $telemetry = $telemetry.Replace($edit[0], $edit[1])
+          }
+          [System.IO.File]::WriteAllText($telemetryPath, $telemetry, [System.Text.UTF8Encoding]::new($false))
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.09" + $nl, $utf8)
