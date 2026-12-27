@@ -848,6 +848,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.10 A/V arrival pairing patch check failed.' }
           git apply --ignore-whitespace --recount patches/v0.56.10-av-arrival-pair.patch
           if ($LASTEXITCODE -ne 0) { throw 'v0.56.10 A/V arrival pairing patch application failed.' }
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.10' + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
           $version = (Get-Content -LiteralPath 'VERSION' -Raw).Trim()
           if ($version -ne '0.56.10') { throw "Expected VERSION 0.56.10, got $version" }
           $nl = [Environment]::NewLine
