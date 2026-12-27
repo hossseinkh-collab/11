@@ -66,7 +66,7 @@ index e01f75d..d25545b 100644
      def observe_audio(self, monotonic_arrival: float):
          return self._observe("audio", monotonic_arrival)
 @@ -114,10 +119,16 @@ class AVArrivalSkewMonitor:
-             # samples against the most recent observation from the other stream.
+             # samples against the same audio chunk.
              if stream != "audio" or other is None or abs(arrival - other) > self.max_pair_age:
                  return None
 +            if self._video_arrival == self._paired_video_arrival:
