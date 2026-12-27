@@ -737,7 +737,33 @@ jobs:
           if ((Get-Content -Raw VERSION).Trim() -ne '0.56.06') { throw 'VERSION mismatch.' }
           if (-not (Get-Content -Raw 'packaging/LiveDubbing.iss').Contains('AppVersion "0.56.06"')) { throw 'Installer version mismatch.' }
           "Applied v0.56.06 Qt queue pressure telemetry." >> $env:GITHUB_STEP_SUMMARY
+      - name: Apply v0.56.07 PCM backend queue health integration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git apply --check patches/v0.56.07-pcm-queue-health.patch
+          git apply patches/v0.56.07-pcm-queue-health.patch
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText((Join-Path $PWD "VERSION"), "0.56.07" + $nl, $utf8)
+          $issPath = Join-Path $PWD "packaging/LiveDubbing.iss"
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.06"', 'AppVersion "0.56.07"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $restorerPath = Join-Path $PWD "scripts/restore_source_bundle.ps1"
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.06"', '[string]$BundleVersion = "0.56.07"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $readmePath = Join-Path $PWD "README.md"
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.56.06**', '**Version: 0.56.07**')
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD "CHANGELOG.md"
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith("### v0.56.07")) {
+            $entry = "### v0.56.07" + $nl + "- Include estimated Qt/backend PCM output queue in main pipeline health: warning at 250 ms and critical at 500 ms." + $nl + "- Invalid queue metrics do not escalate health; this remains a backend estimate, not speaker/DAC latency." + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
       - name: Export reconstructed source for review
+
         if: always()
         uses: actions/upload-artifact@v4
         with:
