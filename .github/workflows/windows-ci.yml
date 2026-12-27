@@ -828,6 +828,8 @@ jobs:
           $readmePath = Join-Path $PWD "README.md"
           $readme = [System.IO.File]::ReadAllText($readmePath)
           $readme = $readme.Replace('**Version: 0.56.08**', '**Version: 0.56.09**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.08)', '### Validation snapshot (v0.56.09)')
+          $readme = $readme.Replace('- Qt/backend PCM queue pressure warning at 250 ms and critical at 500 ms; diagnostic only, not speaker latency.', '- Qt/backend PCM queue pressure warning at 250 ms and critical at 500 ms; diagnostic only, not speaker latency.' + $nl + '- Missing, invalid, or failed PCM queue estimates now produce a health warning instead of a healthy state.')
           if (-not $readme.StartsWith("**Version: 0.56.09**")) {
             $readme = "**Version: 0.56.09** — PCM queue metric failures now surface as a health warning." + $nl + $nl + $readme
           }
