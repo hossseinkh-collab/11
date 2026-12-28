@@ -874,6 +874,35 @@ jobs:
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
 
+      - name: Apply v0.56.11 strict A/V threshold validation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git apply --ignore-whitespace --recount --check patches/v0.56.11-strict-av-config.patch
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 strict A/V threshold patch check failed.' }
+          git apply --ignore-whitespace --recount patches/v0.56.11-strict-av-config.patch
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 strict A/V threshold patch application failed.' }
+          $nl = [Environment]::NewLine
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.11' + $nl, $utf8)
+          $restorerPath = Join-Path $PWD 'scripts/restore_source_bundle.ps1'
+          $restorer = [System.IO.File]::ReadAllText($restorerPath).Replace('[string]$BundleVersion = "0.56.10"', '[string]$BundleVersion = "0.56.11"')
+          [System.IO.File]::WriteAllText($restorerPath, $restorer, $utf8)
+          $issPath = Join-Path $PWD 'packaging/LiveDubbing.iss'
+          $iss = [System.IO.File]::ReadAllText($issPath).Replace('AppVersion "0.56.10"', 'AppVersion "0.56.11"')
+          [System.IO.File]::WriteAllText($issPath, $iss, $utf8)
+          $readmePath = Join-Path $PWD 'README.md'
+          $readme = [System.IO.File]::ReadAllText($readmePath)
+          $readme = $readme.Replace('**Version: 0.56.10**', '**Version: 0.56.11**')
+          $readme = $readme.Replace('### Validation snapshot (v0.56.10)', '### Validation snapshot (v0.56.11)')
+          if (-not $readme.StartsWith('**Version: 0.56.11**')) { throw 'README version did not synchronize.' }
+          [System.IO.File]::WriteAllText($readmePath, $readme, $utf8)
+          $changelogPath = Join-Path $PWD 'CHANGELOG.md'
+          $changelog = [System.IO.File]::ReadAllText($changelogPath)
+          if (-not $changelog.StartsWith('### v0.56.11')) {
+            $entry = '### v0.56.11' + $nl + '- Reject boolean, text, bytes, and non-finite A/V arrival monitor thresholds through shared numeric validation.' + $nl + '- Preserve integer/float thresholds and cover invalid/valid settings with regression tests.' + $nl + $nl
+            [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
+          }
       - name: Export reconstructed source for review
 
         if: always()
