@@ -878,10 +878,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git apply --ignore-whitespace --recount --check patches/v0.56.11-strict-av-config.patch
-          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 strict A/V threshold patch check failed.' }
-          git apply --ignore-whitespace --recount patches/v0.56.11-strict-av-config.patch
-          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 strict A/V threshold patch application failed.' }
+          & ./scripts/apply_v05611_av_config.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 A/V threshold source update failed.' }
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.11' + $nl, $utf8)
@@ -903,6 +901,7 @@ jobs:
             $entry = '### v0.56.11' + $nl + '- Reject boolean, text, bytes, and non-finite A/V arrival monitor thresholds through shared numeric validation.' + $nl + '- Preserve integer/float thresholds and cover invalid/valid settings with regression tests.' + $nl + $nl
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
+
       - name: Export reconstructed source for review
 
         if: always()
