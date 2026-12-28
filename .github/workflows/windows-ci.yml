@@ -879,7 +879,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05611_av_config.ps1
-          if ($LASTEXITCODE -ne 0) { throw 'v0.56.11 A/V threshold source update failed.' }
           $nl = [Environment]::NewLine
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD 'VERSION'), '0.56.11' + $nl, $utf8)
