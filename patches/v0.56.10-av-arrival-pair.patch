@@ -1,0 +1,112 @@
+diff --git a/src/playback/timeline.py b/src/playback/timeline.py
+index e01f75d..d25545b 100644
+--- a/src/playback/timeline.py
++++ b/src/playback/timeline.py
+@@ -76,6 +76,10 @@ class AVArrivalSkewMonitor:
+         self._last_audio_arrival = None
+         self._last_video_arrival = None
+         self._last_pair_time = None
++        # A video arrival may be paired only once. Reusing one video packet
++        # against several faster audio callbacks would overweight that stale
++        # observation and make the rolling median look more certain than it is.
++        self._paired_video_arrival = None
+         self._lock = threading.RLock()
+ 
+     def reset(self):
+@@ -86,6 +90,7 @@ class AVArrivalSkewMonitor:
+             self._last_audio_arrival = None
+             self._last_video_arrival = None
+             self._last_pair_time = None
++            self._paired_video_arrival = None
+ 
+     def observe_audio(self, monotonic_arrival: float):
+         return self._observe("audio", monotonic_arrival)
+@@ -114,10 +119,16 @@ class AVArrivalSkewMonitor:
+             # samples against the same audio chunk.
+             if stream != "audio" or other is None or abs(arrival - other) > self.max_pair_age:
+                 return None
++            if self._video_arrival == self._paired_video_arrival:
++                # No fresh video observation since the previous pair. In
++                # particular, do not count multiple audio chunks against one
++                # video packet when audio callbacks run at a higher cadence.
++                return None
+             # Positive skew means audio capture arrived after latest video packet.
+             skew = (self._audio_arrival - self._video_arrival)
+             self._samples.append(skew)
+             self._last_pair_time = arrival
++            self._paired_video_arrival = self._video_arrival
+             return skew
+ 
+     def snapshot(self, monotonic_now: float | None = None):
+diff --git a/tests/test_media_session.py b/tests/test_media_session.py
+index ab0aa9e..6688061 100644
+--- a/tests/test_media_session.py
++++ b/tests/test_media_session.py
+@@ -512,7 +512,9 @@ class ArrivalSkewSessionTests(unittest.TestCase):
+         ctrl.observer(.1,100.10)
+         snap=session.snapshot().arrival_skew
+         self.assertIsNotNone(snap)
+-        self.assertEqual(snap.samples,2)
+-        self.assertAlmostEqual(snap.median_skew_seconds,.09,delta=.02)
++        # A single video packet can contribute only one arrival pair even
++        # when multiple audio capture callbacks follow it.
++        self.assertEqual(snap.samples,1)
++        self.assertAlmostEqual(snap.median_skew_seconds,.08,delta=.02)
+         self.assertTrue(session.stop())
+         self.assertIsNone(ctrl.observer)
+diff --git a/tests/test_timeline.py b/tests/test_timeline.py
+index b51fb87..17034e0 100644
+--- a/tests/test_timeline.py
++++ b/tests/test_timeline.py
+@@ -122,12 +122,16 @@ class AVArrivalOrderingTests(unittest.TestCase):
+         self.assertIsNone(monitor.observe_video(10.0))
+         self.assertIsNone(monitor.observe_video(9.9))
+         self.assertAlmostEqual(monitor.observe_audio(10.1), 0.1)
+-        self.assertAlmostEqual(monitor.observe_audio(10.2), 0.2)
++        # The same video arrival cannot be counted again against a later audio
++        # callback; a fresh video observation is required for another pair.
+         self.assertIsNone(monitor.observe_audio(10.2))
++        monitor.observe_video(10.25)
++        self.assertAlmostEqual(monitor.observe_audio(10.3), 0.05)
++        self.assertIsNone(monitor.observe_audio(10.3))
+         self.assertIsNone(monitor.observe_audio(10.15))
+         snap = monitor.snapshot()
+         self.assertEqual(snap.samples, 2)
+-        self.assertAlmostEqual(snap.latest_skew_seconds, 0.2)
++        self.assertAlmostEqual(snap.latest_skew_seconds, 0.05)
+ 
+     def test_reset_clears_arrival_ordering_guard(self):
+         from src.playback.timeline import AVArrivalSkewMonitor
+@@ -170,12 +174,12 @@ class AVArrivalFreshnessTests(unittest.TestCase):
+         monitor = AVArrivalSkewMonitor(max_pair_age=0.5)
+         monitor.observe_video(5.0)
+         monitor.observe_audio(5.1)  # valid pair
+-        monitor.observe_audio(5.4)  # still pairable, updates diagnostic
++        monitor.observe_audio(5.4)  # same video packet cannot be reused
+         monitor.observe_audio(6.0)  # video observation is now stale
+         monitor.observe_audio(6.5)  # audio continues, no new pair
+         snapshot = monitor.snapshot(monotonic_now=6.6)
+         self.assertEqual(snapshot.status, "stale")
+-        self.assertAlmostEqual(snapshot.sample_age_seconds, 1.2)
++        self.assertAlmostEqual(snapshot.sample_age_seconds, 1.5)
+ 
+ class DriftReanchorContinuityTests(unittest.TestCase):
+     def test_rate_adaptation_preserves_mapping_at_previous_observation(self):
+diff --git a/tests/test_v05610_workflow_patch.py b/tests/test_v05610_workflow_patch.py
+new file mode 100644
+index 0000000..9fd9e20
+--- /dev/null
++++ b/tests/test_v05610_workflow_patch.py
+@@ -0,0 +1,12 @@
++from pathlib import Path
++
++
++def test_v05610_arrival_pair_patch_is_checked_and_applied_before_source_export():
++    workflow = Path(".github/workflows/windows-ci.yml").read_text(encoding="utf-8")
++    patch_step = workflow.index("Apply v0.56.10 A/V arrival pairing patch")
++    export_step = workflow.index("Export reconstructed source for review")
++    check = "git apply --ignore-whitespace --recount --check patches/v0.56.10-av-arrival-pair.patch"
++    apply = "git apply --ignore-whitespace --recount patches/v0.56.10-av-arrival-pair.patch"
++    assert patch_step < export_step
++    assert check in workflow[patch_step:export_step]
++    assert apply in workflow[patch_step:export_step]

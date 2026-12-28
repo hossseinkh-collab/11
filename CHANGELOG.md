@@ -1,4 +1,11 @@
+### v0.56.11
+- Validate A/V arrival monitor thresholds with the shared finite-number validator.
+- Reject booleans, strings, bytes, NaN, and infinities; retain integer/float support.
+- Add regression tests for invalid and valid configuration values.
+- Local validation: 500 passed, 6 skipped, 163 subtests; compileall passed. Windows CI pending.
+
 ### v0.56.08
+- Windows CI now checks unavailable PCM queue metrics and keeps the release metadata and source-restorer version aligned.
 - Fix Windows CI patch parsing by using Git's hunk recount mode for both patch validation and application.
 - Repair the malformed PCM health patch hunk boundaries so all three intended files are parsed and applied.
 - Add a Windows workflow regression test for patch recounting; preserve the v0.56.07 queue-health behavior.
