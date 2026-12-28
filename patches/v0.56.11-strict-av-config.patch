@@ -1,0 +1,41 @@
+--- a/src/playback/timeline.py
++++ b/src/playback/timeline.py
+@@ -62,9 +62,11 @@
+         # validation keeps the monitor safe when configured by UI/settings.
+         if isinstance(window_size, bool) or not isinstance(window_size, int) or window_size < 3:
+             raise TimelineError("skew window size must be an integer >= 3")
+-        if not math.isfinite(max_pair_age) or max_pair_age <= 0:
++        max_pair_age = _require_finite_number(max_pair_age, "max pair age")
++        warning_seconds = _require_finite_number(warning_seconds, "warning threshold")
++        if max_pair_age <= 0:
+             raise TimelineError("max pair age must be positive and finite")
+-        if not math.isfinite(warning_seconds) or warning_seconds <= 0:
++        if warning_seconds <= 0:
+             raise TimelineError("warning threshold must be positive and finite")
+         from collections import deque
+         self.window_size = window_size
+--- a/tests/test_timeline.py
++++ b/tests/test_timeline.py
+@@ -122,6 +122,23 @@
+         self.assertIsNone(monitor.observe_video(10.0))
+         self.assertIsNone(monitor.observe_video(9.9))
+         self.assertAlmostEqual(monitor.observe_audio(10.1), 0.1)
++
++    def test_pair_age_and_warning_threshold_reject_invalid_numeric_types(self):
++        from src.playback.timeline import AVArrivalSkewMonitor
++        invalid = (True, False, "0.5", b"0.5", float("nan"), float("inf"), -float("inf"))
++        for value in invalid:
++            with self.subTest(max_pair_age=value):
++                with self.assertRaises(TimelineError):
++                    AVArrivalSkewMonitor(max_pair_age=value)
++            with self.subTest(warning_seconds=value):
++                with self.assertRaises(TimelineError):
++                    AVArrivalSkewMonitor(warning_seconds=value)
++
++    def test_pair_age_and_warning_threshold_accept_integer_values(self):
++        from src.playback.timeline import AVArrivalSkewMonitor
++        monitor = AVArrivalSkewMonitor(max_pair_age=2, warning_seconds=1)
++        monitor.observe_video(10.0)
++        self.assertAlmostEqual(monitor.observe_audio(10.5), 0.5)
+ 
+     def test_reset_clears_arrival_ordering_guard(self):
