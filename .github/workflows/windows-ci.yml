@@ -901,6 +901,11 @@ jobs:
             [System.IO.File]::WriteAllText($changelogPath, $entry + $changelog, $utf8)
           }
 
+      - name: Apply v0.56.12 latest latency health diagnostics
+        shell: pwsh
+        run: |
+          & ./scripts/apply_v05612.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
