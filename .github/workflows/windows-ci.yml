@@ -936,6 +936,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05617_playback_clock_ui.ps1
 
+      - name: Apply v0.56.18 playback clock health diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./scripts/apply_v05618_playback_clock_health.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
