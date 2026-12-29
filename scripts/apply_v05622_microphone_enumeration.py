@@ -128,10 +128,12 @@ if __name__ == '__main__': unittest.main()
 (ROOT / 'VERSION').write_text('0.56.22\n', encoding='utf-8')
 p = ROOT / 'README.md'; s = p.read_text(encoding='utf-8')
 import re
-s = re.sub(r'### Validation snapshot \\(v[0-9.]+\\)', '### Validation snapshot (v0.56.22)', s, count=1)
-s = s.replace('**Version: 0.56.21**', '**Version: 0.56.22**', 1)
-if 'Microphone enumeration' not in s:
-    p.write_text(s + '\n\n### Microphone selection (v0.56.22)\n\nThe microphone selector can enumerate Windows DirectShow audio devices through FFmpeg. The list is refreshed on demand; manual entry remains available when enumeration is unavailable. Actual device availability depends on the Windows host and its audio drivers.\n', encoding='utf-8')
+# Update the validation heading regardless of which historical snapshot is present.
+s = re.sub(r'### Validation snapshot \(v[0-9.]+\)', '### Validation snapshot (v0.56.22)', s, count=1)
+s = re.sub(r'^\\*\\*Version: [^*]+\\*\\*', '**Version: 0.56.22**', s, count=1, flags=re.MULTILINE)
+if '### Microphone selection (v0.56.22)' not in s:
+    s += '\\n\\n### Microphone selection (v0.56.22)\\n\\nThe microphone selector can enumerate Windows DirectShow audio devices through FFmpeg. The list is refreshed on demand; manual entry remains available when enumeration is unavailable. Actual device availability depends on the Windows host and its audio drivers.\\n'
+p.write_text(s, encoding='utf-8')
 p = ROOT / 'CHANGELOG.md'; s = p.read_text(encoding='utf-8')
 if '## [0.56.22]' not in s:
     p.write_text('## [0.56.22] - 2026-12-29\n- Added on-demand DirectShow microphone enumeration with an editable fallback selector.\n- Added parser regression coverage for mixed audio/video listings and duplicate names.\n\n' + s, encoding='utf-8')
