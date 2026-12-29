@@ -953,6 +953,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python ./scripts/apply_v05620_audio_controller.py
 
+      - name: Apply v0.56.21 desktop audio input selector
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./scripts/apply_v05621_audio_input_selector.py
+
       - name: Export reconstructed source for review
 
         if: always()
