@@ -32,7 +32,7 @@ W 'src/playback/clock_diagnostics.py' $clock
 $qtPath='src/playback/qt_multimedia_backend.py'; $qt=[IO.File]::ReadAllText($qtPath)
 if(-not $qt.Contains('import math')){$qt=$qt.Replace('import time'+$nl,'import time'+$nl+'import math'+$nl)}
 if(-not $qt.Contains('def media_position_seconds(self):')){
- $a='    @property'+$nl+'    def elapsed(self):'+$nl
+ $pattern='(?m)(?=    @property\s*\r?\n    def elapsed\(self\):)'
  $b=@'
     @property
     def media_position_seconds(self):
@@ -46,8 +46,8 @@ if(-not $qt.Contains('def media_position_seconds(self):')){
         except Exception: return None
 
 '@
- if(-not $qt.Contains($a)){throw 'Qt backend insertion anchor missing'}
- $qt=$qt.Replace($a,$b+$a)
+ if(-not [regex]::IsMatch($qt,$pattern)){throw 'Qt backend insertion anchor missing'}
+ $qt=[regex]::Replace($qt,$pattern,[System.Text.RegularExpressions.MatchEvaluator]{param($match) $b + $nl},1)
 }
 W $qtPath $qt
 $sp='src/playback/media_session.py'; $s=[IO.File]::ReadAllText($sp)
