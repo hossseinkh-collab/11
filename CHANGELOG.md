@@ -1,3 +1,8 @@
+### v0.56.14
+- Surface immediate FFmpeg process/read failures before the dubbing controller reports successful startup.
+- Keep a short first-PCM grace period so delayed live streams are not rejected; ordinary EOF behavior is unchanged.
+- Add regression tests for immediate failure and delayed PCM.
+
 ### v0.56.11
 - Validate A/V arrival monitor thresholds with the shared finite-number validator.
 - Reject booleans, strings, bytes, NaN, and infinities; retain integer/float support.
