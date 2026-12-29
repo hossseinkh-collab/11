@@ -152,6 +152,8 @@ s=s.replace('''        stopped = self.media_session.stop(timeout=5)
         stopped=direct_stopped and self.media_session.stop(timeout=5)
         if not stopped:
 ''',1)
+if "self._audio_input_mode_changed(0)" not in s:
+ s=s.replace("        self.setCentralWidget(root)\\n", "        self.setCentralWidget(root)\\n        self._audio_input_mode_changed(0)\\n", 1)
 p.write_text(s,encoding="utf-8")
 p=ROOT/"tests/test_pyside6_smoke.py"; t=p.read_text(encoding="utf-8")
 anchor='''            self.assertTrue(window.start_dub_btn.isEnabled())
@@ -159,6 +161,7 @@ anchor='''            self.assertTrue(window.start_dub_btn.isEnabled())
 '''
 repl='''            self.assertTrue(window.start_dub_btn.isEnabled())
             self.assertEqual(window.audio_input_selector.currentData(), "iptv")
+            self.assertFalse(window.microphone_device.isEnabled())
             window.audio_input_selector.setCurrentIndex(1)
             self.assertEqual(window.audio_input_selector.currentData(), "system_audio")
             self.assertFalse(window.streams.isEnabled())
