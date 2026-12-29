@@ -959,6 +959,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python ./scripts/apply_v05621_audio_input_selector.py
 
+      - name: Apply v0.56.22 microphone device enumeration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./scripts/apply_v05622_microphone_enumeration.py
+
       - name: Export reconstructed source for review
 
         if: always()
