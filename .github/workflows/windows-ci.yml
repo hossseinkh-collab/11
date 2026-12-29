@@ -924,6 +924,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05615_unified_ducking_e2e.ps1
 
+      - name: Apply v0.56.16 playback clock diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./scripts/apply_v05616_playback_clock_diagnostics.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
