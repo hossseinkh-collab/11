@@ -29,7 +29,7 @@ def build_playback_clock_snapshot(video_position_seconds, processed_frames, queu
     return PlaybackClockSnapshot(video,consumed,queue,edge,consumed-video,edge-video,str(video_clock_source))
 '@
 W 'src/playback/clock_diagnostics.py' $clock
-$qtPath='src/playback/qt_multimedia_backend.py'; $qt=[IO.File]::ReadAllText($qtPath)
+$qtPath='src/playback/qt_multimedia_backend.py'; $qt=[IO.File]::ReadAllText($qtPath); $qt=[regex]::Replace($qt,"\r?\n",$nl)
 if(-not $qt.Contains('import math')){$qt=$qt.Replace('import time'+$nl,'import time'+$nl+'import math'+$nl)}
 if(-not $qt.Contains('def media_position_seconds(self):')){
  $pattern='(?m)(?=    @property\s*\r?\n    def elapsed\(self\):)'
@@ -50,7 +50,7 @@ if(-not $qt.Contains('def media_position_seconds(self):')){
  $qt=[regex]::Replace($qt,$pattern,[System.Text.RegularExpressions.MatchEvaluator]{param($match) $b + $nl},1)
 }
 W $qtPath $qt
-$sp='src/playback/media_session.py'; $s=[IO.File]::ReadAllText($sp)
+$sp='src/playback/media_session.py'; $s=[IO.File]::ReadAllText($sp); $s=[regex]::Replace($s,"\r?\n",$nl)
 $imp='from .timeline import (SourceTimeline, TimelineError, TimelineSnapshot,'+$nl+'                        AVArrivalSkewMonitor, ArrivalSkewSnapshot)'+$nl
 if(-not $s.Contains('from .clock_diagnostics import')){$s=$s.Replace($imp,$imp+'from .clock_diagnostics import PlaybackClockSnapshot, build_playback_clock_snapshot'+$nl)}
 $field='    audio_capture_timeline: Optional[TimelineSnapshot] = None'+$nl
@@ -77,7 +77,7 @@ $new=@'
 if(-not [regex]::IsMatch($s,$pattern)){throw 'MediaSession snapshot anchor missing'}
 $s=[regex]::Replace($s,$pattern,$new,1)
 W $sp $s
-$ip='src/playback/__init__.py';$i=[IO.File]::ReadAllText($ip)
+$ip='src/playback/__init__.py';$i=[IO.File]::ReadAllText($ip);$i=[regex]::Replace($i,"\r?\n",$nl)
 if(-not $i.Contains('PlaybackClockSnapshot')){$i+=$nl+'from .clock_diagnostics import PlaybackClockSnapshot, build_playback_clock_snapshot'+$nl+'__all__ += ["PlaybackClockSnapshot", "build_playback_clock_snapshot"]'+$nl;W $ip $i}
 $tests=@'
 import math
@@ -100,7 +100,7 @@ class PlaybackClockDiagnosticsTests(unittest.TestCase):
 if __name__=="__main__": unittest.main()
 '@
 W 'tests/test_clock_diagnostics.py' $tests
-$mt='tests/test_media_session.py';$m=[IO.File]::ReadAllText($mt)
+$mt='tests/test_media_session.py';$m=[IO.File]::ReadAllText($mt);$m=[regex]::Replace($m,"\r?\n",$nl)
 if(-not $m.Contains('test_dubbing_snapshot_compares_qt_media_position_with_pcm_software_clock')){
  $a='    def test_pcm_coordinator_is_not_detached_when_capture_stop_times_out(self):'+$nl
  $b=@'
@@ -134,7 +134,7 @@ $r=[IO.File]::ReadAllText('scripts/restore_source_bundle.ps1').Replace('BundleVe
 if(-not $r.Contains('BundleVersion = "0.56.16"')){throw 'Restorer version update failed'};W 'scripts/restore_source_bundle.ps1' $r
 $iss=[IO.File]::ReadAllText('packaging/LiveDubbing.iss').Replace('AppVersion "0.56.15"','AppVersion "0.56.16"')
 if(-not $iss.Contains('AppVersion "0.56.16"')){throw 'Installer version update failed'};W 'packaging/LiveDubbing.iss' $iss
-$rd=[IO.File]::ReadAllText('README.md').Replace('**Version: 0.56.15**','**Version: 0.56.16**').Replace('### Validation snapshot (v0.56.15)','### Validation snapshot (v0.56.16)')
+$rd=[regex]::Replace([IO.File]::ReadAllText('README.md'),"\r?\n",$nl).Replace('**Version: 0.56.15**','**Version: 0.56.16**').Replace('### Validation snapshot (v0.56.15)','### Validation snapshot (v0.56.16)')
 $rd=$rd.Replace('### Validation snapshot (v0.56.16)'+$nl,'### Validation snapshot (v0.56.16)'+$nl+'- Add read-only comparison of Qt media position, PCM consumed frames and estimated software queue edge.'+$nl+'- Report consumed-clock and queued-edge skew separately; no DAC/display presentation claim or playback scheduling changes.'+$nl);W 'README.md' $rd
 $cl=[IO.File]::ReadAllText('CHANGELOG.md')
 if(-not $cl.StartsWith('### v0.56.16')){$entry='### v0.56.16'+$nl+'- Add read-only playback clock diagnostics comparing Qt media position with PCM processed frames and estimated queued frames.'+$nl+'- Expose consumed-clock skew and queued-edge skew separately; values are software estimates and do not alter scheduling.'+$nl+'- External FFplay and invalid clock samples produce no comparison; no hardware DAC or display presentation synchronization is claimed.'+$nl+$nl;W 'CHANGELOG.md' ($entry+$cl)}
