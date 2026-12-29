@@ -941,6 +941,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05618_qt_clock_tests.ps1
+      - name: Apply v0.56.19 audio input source foundation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./scripts/apply_v05619_audio_source_foundation.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
