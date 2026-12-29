@@ -37,7 +37,7 @@ if (-not $tests.Contains('def test_end_to_end_pcm_capture_and_tts_duck_original_
         finally:
             coordinator.stop()
 
-'@ + $nl
+'@
     $tests = $tests.Replace($anchor, $block + $anchor)
     Write-Utf8 $testPath $tests
 }
