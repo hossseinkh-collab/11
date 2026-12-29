@@ -947,6 +947,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05619_audio_source_foundation.ps1
 
+      - name: Apply v0.56.20 typed audio input controller
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./scripts/apply_v05620_audio_controller.py
+
       - name: Export reconstructed source for review
 
         if: always()
