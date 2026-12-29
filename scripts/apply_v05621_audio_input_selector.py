@@ -18,6 +18,7 @@ s=s.replace("        dubbox = QHBoxLayout()\n",'''        sourcebox = QHBoxLayou
         self.audio_input_selector.currentIndexChanged.connect(self._audio_input_mode_changed)
         sourcebox.addWidget(self.audio_input_selector, 1)
         self.microphone_device = QLineEdit()
+        self.microphone_device.setEnabled(False)
         self.microphone_device.setPlaceholderText("Exact DirectShow microphone name")
         self.microphone_device.setToolTip("Enter the exact DirectShow audio device name reported by FFmpeg.")
         sourcebox.addWidget(self.microphone_device, 2)
