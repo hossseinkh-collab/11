@@ -55,10 +55,7 @@ $imp='from .timeline import (SourceTimeline, TimelineError, TimelineSnapshot,'+$
 if(-not $s.Contains('from .clock_diagnostics import')){$s=$s.Replace($imp,$imp+'from .clock_diagnostics import PlaybackClockSnapshot, build_playback_clock_snapshot'+$nl)}
 $field='    audio_capture_timeline: Optional[TimelineSnapshot] = None'+$nl
 if(-not $s.Contains('playback_clock: Optional[PlaybackClockSnapshot]')){$s=$s.Replace($field,$field+'    playback_clock: Optional[PlaybackClockSnapshot] = None'+$nl)}
-$old=@'
-            return MediaSessionSnapshot(current_state, _redact_media_url(url) if url else None,
-                                       elapsed, timeline, self.arrival_skew.snapshot(), audio_timeline)
-'@
+$pattern='(?m)^\s*return MediaSessionSnapshot\(current_state, _redact_media_url\(url\) if url else None,\r?\n\s*elapsed, timeline, self\.arrival_skew\.snapshot\(\), audio_timeline\)\s*$'
 $new=@'
             playback_clock = None
             if current_state == SessionState.DUBBING and self.pcm_coordinator is not None:
@@ -77,7 +74,8 @@ $new=@'
                                        elapsed, timeline, self.arrival_skew.snapshot(), audio_timeline,
                                        playback_clock)
 '@
-if(-not $s.Contains('playback_clock = None')){if(-not $s.Contains($old)){throw 'MediaSession snapshot anchor missing'};$s=$s.Replace($old,$new)}
+if(-not [regex]::IsMatch($s,$pattern)){throw 'MediaSession snapshot anchor missing'}
+$s=[regex]::Replace($s,$pattern,$new,1)
 W $sp $s
 $ip='src/playback/__init__.py';$i=[IO.File]::ReadAllText($ip)
 if(-not $i.Contains('PlaybackClockSnapshot')){$i+=$nl+'from .clock_diagnostics import PlaybackClockSnapshot, build_playback_clock_snapshot'+$nl+'__all__ += ["PlaybackClockSnapshot", "build_playback_clock_snapshot"]'+$nl;W $ip $i}
