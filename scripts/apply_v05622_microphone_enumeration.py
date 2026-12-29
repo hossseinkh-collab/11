@@ -127,6 +127,7 @@ if __name__ == '__main__': unittest.main()
 ''', encoding='utf-8')
 (ROOT / 'VERSION').write_text('0.56.22\n', encoding='utf-8')
 p = ROOT / 'README.md'; s = p.read_text(encoding='utf-8')
+s = s.replace('**Version: 0.56.21**', '**Version: 0.56.22**', 1)
 if 'Microphone enumeration' not in s:
     p.write_text(s + '\n\n### Microphone selection (v0.56.22)\n\nThe microphone selector can enumerate Windows DirectShow audio devices through FFmpeg. The list is refreshed on demand; manual entry remains available when enumeration is unavailable. Actual device availability depends on the Windows host and its audio drivers.\n', encoding='utf-8')
 p = ROOT / 'CHANGELOG.md'; s = p.read_text(encoding='utf-8')
