@@ -959,7 +959,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python ./scripts/apply_v05621_audio_input_selector.py
 
-      - name: Apply v0.56.22 microphone device enumeration and synchronized release metadata
+      - name: Apply v0.56.22 microphone enumeration with persisted README snapshot fix
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
