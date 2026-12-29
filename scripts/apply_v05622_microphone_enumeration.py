@@ -128,11 +128,14 @@ if __name__ == '__main__': unittest.main()
 (ROOT / 'VERSION').write_text('0.56.22\n', encoding='utf-8')
 p = ROOT / 'README.md'; s = p.read_text(encoding='utf-8')
 import re
-# Update the validation heading regardless of which historical snapshot is present.
+# Keep the release version at the first byte: the metadata test checks startswith().
+if s.startswith('**Version: 0.56.21**'):
+    s = s.replace('**Version: 0.56.21**', '**Version: 0.56.22**', 1)
+elif not s.startswith('**Version: 0.56.22**'):
+    s = '**Version: 0.56.22** — Windows microphone enumeration is available.\n\n' + s
 s = re.sub(r'### Validation snapshot \(v[0-9.]+\)', '### Validation snapshot (v0.56.22)', s, count=1)
-s = re.sub(r'^\\*\\*Version: [^*]+\\*\\*', '**Version: 0.56.22**', s, count=1, flags=re.MULTILINE)
 if '### Microphone selection (v0.56.22)' not in s:
-    s += '\\n\\n### Microphone selection (v0.56.22)\\n\\nThe microphone selector can enumerate Windows DirectShow audio devices through FFmpeg. The list is refreshed on demand; manual entry remains available when enumeration is unavailable. Actual device availability depends on the Windows host and its audio drivers.\\n'
+    s += '\n\n### Microphone selection (v0.56.22)\n\nThe microphone selector can enumerate Windows DirectShow audio devices through FFmpeg. The list is refreshed on demand; manual entry remains available when enumeration is unavailable. Actual device availability depends on the Windows host and its audio drivers.\n'
 p.write_text(s, encoding='utf-8')
 p = ROOT / 'CHANGELOG.md'; s = p.read_text(encoding='utf-8')
 if '## [0.56.22]' not in s:
