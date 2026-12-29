@@ -918,6 +918,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05614_capture_startup_guard.ps1
 
+      - name: Apply v0.56.15 unified PCM ducking integration test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./scripts/apply_v05615_unified_ducking_e2e.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
