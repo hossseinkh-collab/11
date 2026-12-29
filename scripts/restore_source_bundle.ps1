@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Get-Location).Path,
-    [string]$BundleVersion = "0.56.09"
+    [string]$BundleVersion = "0.56.14"
 )
 
 $ErrorActionPreference = "Stop"
