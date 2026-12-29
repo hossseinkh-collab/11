@@ -1,10 +1,12 @@
-**Current development version: 0.56.11.**
+**Current development version: 0.56.14.**
+
+The full Windows source is reconstructed from the pinned source bundle and ordered CI patches; the reconstructed source artifact is retained with each successful build.
 
 # Live Dubbing
 
-**Current development version: 0.56.11.** The Windows CI PCM health patch now uses Git hunk recounting and has corrected unified-diff boundaries. Local suite: 497 passed, 6 skipped; Windows build/GUI/installer verification remains pending. This repository still reconstructs application source from versioned encoded source shards during CI; the complete source tree is not directly mirrored as ordinary Git files. The downloadable source ZIP is the complete local project snapshot.
+**Current development version: 0.56.14.** The Windows CI PCM health patch now uses Git hunk recounting and has corrected unified-diff boundaries. Local suite: 497 passed, 6 skipped; Windows build/GUI/installer verification remains pending. This repository still reconstructs application source from versioned encoded source shards during CI; the complete source tree is not directly mirrored as ordinary Git files. The downloadable source ZIP is the complete local project snapshot.
 
-**Version: 0.56.01 (candidate)** — Windowed realtime duck detection is staged in Windows CI. The latest hosted Windows run (#115) failed; this release is not yet validated or installer-ready.
+**Version: 0.56.14 (candidate)** — Windowed realtime duck detection is staged in Windows CI. The latest hosted Windows run (#115) failed; this release is not yet validated or installer-ready.
 
 ## Latest verified code delta — v0.55.99
 
@@ -27,7 +29,7 @@ Windows desktop prototype for lawful internet-TV playback and Persian live dubbi
 - The v0.55.41 ZIP is available in the ChatGPT Library/conversation download; it is not published as a public GitHub binary asset.
 - See [CODEX_IMPORT_HANDOFF.md](CODEX_IMPORT_HANDOFF.md) for the exact procedure to mirror the archive's complete source into this repository.
 
-### v0.56.11 validation update
+### v0.56.14 validation update
 - A/V arrival-skew configuration rejects booleans, text/bytes, NaN, and infinities; integer and float thresholds remain supported.
 - Local validation: 500 passed, 6 skipped, 163 subtests; compileall passed. Hosted Windows validation is tracked in PR #5.
 

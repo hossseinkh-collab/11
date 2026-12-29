@@ -912,6 +912,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ./scripts/apply_v05613_timeline_reorder.ps1
 
+      - name: Apply v0.56.14 capture startup guard
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./scripts/apply_v05614_capture_startup_guard.ps1
+
       - name: Export reconstructed source for review
 
         if: always()
