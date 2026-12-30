@@ -142,6 +142,6 @@ lines = s.splitlines()
 if lines and (lines[0].startswith('## [0.56.22]') or lines[0].startswith('### v0.56.22')):
     lines = lines[1:]
 entry = ['### v0.56.22', '- Added on-demand DirectShow microphone enumeration with an editable fallback selector.', '- Added parser regression coverage for mixed audio/video listings and duplicate names.', '']
-p.write_text('\\n'.join(entry + lines) + '\\n', encoding='utf-8')
+p.write_text('\n'.join(entry + lines) + '\n', encoding='utf-8')
 for path in ['packaging/LiveDubbing.iss', 'scripts/restore_source_bundle.ps1']:
     p = ROOT / path; p.write_text(p.read_text(encoding='utf-8').replace('0.56.21', '0.56.22'), encoding='utf-8')
